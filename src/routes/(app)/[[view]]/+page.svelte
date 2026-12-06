@@ -226,13 +226,14 @@
                 {#key editing.key}
                     <!-- A floating new note takes no spot in the grid, its cell waits on the grid's corner -->
                     <div
-                        class={['note-cell fresh', !afloat && 'wide', afloat && 'afloat', afloat && opening.closing && 'closing']}
+                        class={['note-cell fresh', !afloat && 'wide', afloat && 'afloat', afloat?.top && 'hanging', afloat && opening.closing && 'closing']}
                         data-flip={editing.id ?? NEW_CELL}
-                        data-flip-centred={afloat ? '' : undefined}
+                        data-flip-centred={afloat && !afloat.top ? '' : undefined}
                         data-floating={afloat ? '' : undefined}
                         style:--float-x={afloat && `${afloat.x}px`}
                         style:--float-y={afloat && `${afloat.y}px`}
                         style:--float-width={afloat && `${afloat.width}px`}
+                        style:--float-room={afloat && `${afloat.room}px`}
                         out:retreat|global
                         {@attach afloat ? opening.float : null}
                     >
@@ -263,14 +264,15 @@
                 <!-- A floating note keeps its cell as a ghost, the frame inside carries the note to the centre -->
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
                 <div
-                    class={['note-cell', open && !afloat && 'wide', afloat && 'afloat', afloat && opening.closing && 'closing', landing && 'landing']}
+                    class={['note-cell', open && !afloat && 'wide', afloat && 'afloat', afloat?.top && 'hanging', afloat && opening.closing && 'closing', landing && 'landing']}
                     data-flip={note.id}
-                    data-flip-centred={afloat ? '' : undefined}
+                    data-flip-centred={afloat && !afloat.top ? '' : undefined}
                     style:--ghost={afloat && `${afloat.ghost}px`}
                     style:--landing={landing && `var(--duration-${landing.speed})`}
                     style:--float-x={afloat && `${afloat.x}px`}
                     style:--float-y={afloat && `${afloat.y}px`}
                     style:--float-width={afloat && `${afloat.width}px`}
+                    style:--float-room={afloat && `${afloat.room}px`}
                     in:enter={{ id: note.id, index }}
                     out:leave={note.id}
                     onpointerdown={(event) => drag.grab(event, note.id)}
@@ -398,9 +400,16 @@
 
     /* AFLOAT | the open note leaves the grid alone and floats over the dimmed page | its cell stays behind as a sunken ghost */
     .note-cell.afloat {
+        --float-max: calc(100dvh - 10rem);
         position: relative;
         z-index: 2;
         min-height: var(--ghost);
+    }
+
+    /* Phones hang it from the top of what the keyboard leaves visible */
+    .note-cell.hanging {
+        --float-top: calc(env(safe-area-inset-top) + 1rem);
+        --float-max: min(calc(100dvh - 10rem), calc(var(--float-room) - var(--float-top) - 1rem));
     }
 
     /* Centred by margins in a box around its spot | under a transform Chrome selects the wrong text once the mouse leaves the note */
@@ -409,12 +418,18 @@
         inset: calc(var(--float-y) - 100vmax) calc(100% - var(--float-x) - 100vmax) calc(100% - var(--float-y) - 100vmax) calc(var(--float-x) - 100vmax);
         width: var(--float-width);
         height: fit-content;
-        max-height: calc(100dvh - 10rem);
+        max-height: var(--float-max);
         margin: auto;
     }
 
+    .hanging > .frame {
+        top: calc(var(--float-y) + var(--float-top));
+        bottom: auto;
+        margin-block: 0;
+    }
+
     .afloat :global([data-flip-card]) {
-        max-height: calc(100dvh - 10rem);
+        max-height: var(--float-max);
         overflow-y: auto;
         overscroll-behavior: contain;
     }

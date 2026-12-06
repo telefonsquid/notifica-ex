@@ -17,15 +17,22 @@ const FLOAT_WIDTH = 640
 const TOOLBAR_ROOM = 80     // Floating notes centre in the screen above the toolbar
 
 // Where a floating note sits, in the coordinates of its cell | a new note's cell sits on the grid's corner
-type Afloat = { ghost: number, x: number, y: number, width: number }
+// On phones y is the visible screen's top and the note hangs from it, elsewhere y is the note's centre
+type Afloat = { ghost: number, x: number, y: number, width: number, top: boolean, room: number }
 
-function afloatAt(rect: DOMRect, grid: HTMLElement, ghost = rect.height): Afloat {
+function afloatAt(rect: DOMRect, grid: HTMLElement, top: boolean, ghost = rect.height): Afloat {
+
+    // The part of the page the keyboard leaves visible
     const frame = grid.getBoundingClientRect()
+    const screen = visualViewport ?? { offsetTop: 0, height: innerHeight }
+
     return {
         ghost,
         x: frame.left + frame.width / 2 - rect.left,
-        y: (innerHeight - TOOLBAR_ROOM) / 2 - rect.top,
-        width: Math.min(FLOAT_WIDTH, frame.width)
+        y: screen.offsetTop - rect.top + (top ? 0 : (screen.height - TOOLBAR_ROOM) / 2),
+        width: Math.min(FLOAT_WIDTH, frame.width),
+        top,
+        room: screen.height
     }
 }
 
@@ -93,20 +100,21 @@ export class NoteOpening {
     }
 
     // A full grid on a wide screen keeps still, the note floats to the centre of the screen instead of pushing the others aside
-    // Compact phones always float, their two narrow columns have no room for an open note in place
+    // Compact phones always float, their two narrow columns have no room for an open note in place | there it hangs near the top, the keyboard takes the bottom
     // A new note floats too and joins the grid only once it closes with something in it
     #afloat(note: Note | null): Afloat | null {
         const grid = this.#grid.element
+        const wide = this.#wide.current
         const compact = document.documentElement.dataset.density === 'compact'
-        const floats = this.#wide.current ? this.#ids().length >= FLOAT_FROM : compact
+        const floats = wide ? this.#ids().length >= FLOAT_FROM : compact
         if(!grid || !floats) return null
-        if(!note) return afloatAt(grid.getBoundingClientRect(), grid, 0)
+        if(!note) return afloatAt(grid.getBoundingClientRect(), grid, !wide, 0)
 
         const cell = cellById(grid, note.id)
-        return cell && afloatAt(cell.getBoundingClientRect(), grid)
+        return cell && afloatAt(cell.getBoundingClientRect(), grid, !wide)
     }
 
-    // Holds the page still under a floating note and keeps the note centred when the window changes size
+    // Holds the page still under a floating note and keeps it in sight when the window or the keyboard changes the visible screen
     float: Attachment<HTMLElement> = (cell) => {
         const root = document.documentElement
         root.style.overflow = 'hidden'
@@ -116,14 +124,21 @@ export class NoteOpening {
             cancelAnimationFrame(frame)
             frame = requestAnimationFrame(() => {
                 const grid = this.#grid.element
-                if(this.current?.afloat && grid) this.current.afloat = afloatAt(cell.getBoundingClientRect(), grid, this.current.afloat.ghost)
+                const current = this.current
+                if(current?.afloat && grid) current.afloat = afloatAt(cell.getBoundingClientRect(), grid, current.afloat.top, current.afloat.ghost)
             })
         }
         addEventListener('resize', follow)
+        addEventListener('scroll', follow)          // The browser still scrolls the page to the caret
+        visualViewport?.addEventListener('resize', follow)
+        visualViewport?.addEventListener('scroll', follow)
 
         return () => {
             cancelAnimationFrame(frame)
             removeEventListener('resize', follow)
+            removeEventListener('scroll', follow)
+            visualViewport?.removeEventListener('resize', follow)
+            visualViewport?.removeEventListener('scroll', follow)
             root.style.overflow = ''
         }
     }
@@ -196,7 +211,7 @@ export class NoteOpening {
         const from = body.getBoundingClientRect();
         [node, body].forEach((part) => part.getAnimations().forEach((animation) => animation.cancel()))
         const radius = parseFloat(getComputedStyle(card).borderTopLeftRadius)
-        node.classList.remove('afloat')
+        node.classList.remove('afloat', 'hanging')
 
         floatCell(node, { height: '', zIndex: '1' })
         body.dataset.resizing = ''
