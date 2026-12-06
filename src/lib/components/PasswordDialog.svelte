@@ -64,7 +64,7 @@
                             <!-- The username field lets password managers fill the right entry -->
                             <input type="text" name="username" autocomplete="username" value={page.data.user?.email ?? ''} hidden />
                             <div class="mt-5 grid gap-2">
-                                <Input id="note-lock-password" label="Account password" type="password" autocomplete="current-password" bind:value={password} disabled={checking} {@attach (node) => node.querySelector('input')?.focus()} />
+                                <Input id="note-lock-password" label="Account password" type="password" autocomplete="current-password" bind:value={password} disabled={checking} {@attach (node) => node.querySelector('input')?.focus({ preventScroll: true })} />
                                 {#if problem}<p class="text-sm text-accent" role="alert">{problem}</p>{/if}
                             </div>
 

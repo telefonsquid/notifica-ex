@@ -67,7 +67,7 @@
                     placeholder="Find or create a label"
                     aria-label="Label name"
                     class="w-full rounded-control bg-card px-3 py-2 text-sm outline-none"
-                    {@attach (node) => node.focus()}
+                    {@attach (node) => node.focus({ preventScroll: true })}
                 />
             </form>
 
