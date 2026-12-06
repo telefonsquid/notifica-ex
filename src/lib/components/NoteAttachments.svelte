@@ -52,7 +52,7 @@
         {/each}
     </ul>
 {:else if count}
-    <p class="type-meta pointer-events-none flex items-center gap-1.5 text-ink-faint" in:appear out:unfold>
+    <p class="files-line type-meta pointer-events-none flex items-center gap-1.5 text-ink-faint" in:appear out:unfold>
         <Paperclip class="size-3.5" />
         {count === 1 ? '1 file' : `${count} files`}
     </p>

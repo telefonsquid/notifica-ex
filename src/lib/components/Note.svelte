@@ -515,6 +515,22 @@
         opacity: 1;
     }
 
+    /* A card that starts with its files line has a shorter first row than a title, the buttons and their copy centre on it */
+    .card:has(> :global(.files-line)):not(:has(> header, > .content, > :global(.gallery))) {
+        .hover-actions {
+            top: calc(var(--spacing-card) - 0.5rem);
+        }
+
+        &::before {
+            clip-path: inset(
+                calc(var(--spacing-card) - 0.5rem)
+                calc(var(--spacing-card) - 0.5rem)
+                calc(100% - var(--spacing-card) - 1.5rem)
+                calc(100% - var(--spacing-card) - 3.875rem)
+            );
+        }
+    }
+
     /* Over an image the copy would cut a box out of it, the buttons wear the image controls' dark chips instead */
     .card:has(> :global(.gallery))::before {
         display: none;
