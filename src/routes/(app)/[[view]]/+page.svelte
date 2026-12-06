@@ -472,8 +472,9 @@
         }
     }
 
+    /* Far past any page length, the clipped content wrapper keeps it from making the page bigger */
     .note-cell.afloat::before {
-        inset: -200vmax;
+        inset: -1000vmax;
         background: rgb(0 0 0 / 0.3);
     }
 

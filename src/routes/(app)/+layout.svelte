@@ -42,8 +42,8 @@
 <!-- NAVIGATION -->
 <Rail />
 
-<!-- CONTENT -->
-<div class="sm:pl-rail">
+<!-- CONTENT | clipped so the dim around a floating note can't widen the page, the phone would pan into the empty space -->
+<div class="overflow-clip sm:pl-rail">
     <main class="page vt-page flex min-h-dvh flex-col px-gutter">
         {@render children()}
     </main>
