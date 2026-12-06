@@ -6,13 +6,14 @@
     import { appear, glideRows, rowTops } from '#lib/motion.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import { Bold, Check, FileCode, Heading, Italic, Link, List, ListOrdered, ListTodo, Unlink, X } from '@lucide/svelte';
-    import { Editor, type NodeViewRenderer } from '@tiptap/core';
+    import { Editor, Extension, type NodeViewRenderer } from '@tiptap/core';
     import { BulletList, ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list';
     import { Placeholder } from '@tiptap/extensions';
     import { Markdown } from '@tiptap/markdown';
+    import { joinTextblockBackward } from '@tiptap/pm/commands';
     import { Fragment } from '@tiptap/pm/model';
-    import { TextSelection } from '@tiptap/pm/state';
-    import type { ViewMutationRecord } from '@tiptap/pm/view';
+    import { TextSelection, type EditorState } from '@tiptap/pm/state';
+    import type { EditorView, ViewMutationRecord } from '@tiptap/pm/view';
     import StarterKit from '@tiptap/starter-kit';
     import { untrack } from 'svelte';
 
@@ -97,7 +98,7 @@
             return ({ HTMLAttributes }) => {
                 const item = withAttributes(document.createElement('li'), HTMLAttributes)
                 const content = document.createElement('div')
-                item.append(dragHandle(), content)
+                item.append(content, dragHandle())     // Behind the text, an uneditable element before it breaks Backspace on Android keyboards
                 return { dom: item, contentDOM: content, ignoreMutation: (mutation) => draggingStyle(mutation, item) }
             }
         }
@@ -109,12 +110,49 @@
             if(!base) return null
             return (props) => {
                 const view = base(props)
-                view.dom.prepend(dragHandle())
+                view.dom.append(dragHandle())
                 view.dom.querySelector('input')?.addEventListener('change', () => sinkItem(props.editor, props.getPos()))     // Runs after Tiptap's own, which ticks the item
                 return { ...view, ignoreMutation: (mutation) => draggingStyle(mutation, view.dom) }
             }
         }
     })
+
+    // BACKSPACE | at the start of an item joins it to the one above, Tiptap would lift it out and split the list in two
+    // The first item of a list still leaves it through Tiptap
+    const JoinListItems = Extension.create({
+        name: 'joinListItems',
+        priority: 110,
+        addKeyboardShortcuts: () => ({
+            Backspace: ({ editor }) => startsLaterItem(editor.state) && editor.commands.command(({ state, dispatch }) => joinTextblockBackward(state, dispatch))
+        })
+    })
+
+    function startsLaterItem(state: EditorState){
+
+        // Caret at the start of a textblock
+        const { selection } = state
+        if(!(selection instanceof TextSelection) || !selection.$cursor || selection.$cursor.parentOffset > 0) return false
+
+        // First textblock of an item with another before it
+        const caret = selection.$cursor
+        const itemDepth = caret.depth - 1
+        if(itemDepth < 1 || caret.index(itemDepth) > 0) return false
+        return ['listItem', 'taskItem'].includes(caret.node(itemDepth).type.name) && caret.index(itemDepth - 1) > 0
+    }
+
+    // Android keyboards send no Backspace key, only the delete it leads to | across a block edge some delete the wrong thing or only move the caret, the keymap does it instead
+    function backspaceAtBlockStart(view: EditorView, event: InputEvent){
+
+        // Only a delete the page may take over
+        if(event.inputType !== 'deleteContentBackward' || !event.cancelable) return false
+        const { selection } = view.state
+        if(!(selection instanceof TextSelection) || !selection.$cursor || selection.$cursor.parentOffset > 0) return false
+
+        // Through the keymap like a real Backspace
+        const handled = view.someProp('handleKeyDown', (handle) => handle(view, new KeyboardEvent('keydown', { key: 'Backspace' }))) ?? false
+        if(handled) event.preventDefault()
+        return handled
+    }
 
     function moveItem(instance: Editor, at: number | undefined, from: number, to: number){
         const list = at === undefined ? null : instance.state.doc.nodeAt(at)
@@ -198,6 +236,7 @@
                 HandledListItem,
                 SortableTaskList,
                 HandledTaskItem.configure({ nested: true }),
+                JoinListItems,
                 Placeholder.configure({ placeholder: PLACEHOLDER }),
                 Markdown,
             ],
@@ -206,6 +245,7 @@
             editorProps: {
                 attributes: { class: 'markdown min-h-32 text-ink-muted outline-none', 'aria-label': 'Text', 'data-claims-escape': '', 'data-note-text': '' },
                 handleClick: (_view, _pos, event) => followLink(event),
+                handleDOMEvents: { beforeinput: backspaceAtBlockStart },
             },
             onCreate: ({ editor }) => { if(autofocus) focusEnd(editor) },
             onUpdate: ({ editor }) => value = editor.getMarkdown(),
