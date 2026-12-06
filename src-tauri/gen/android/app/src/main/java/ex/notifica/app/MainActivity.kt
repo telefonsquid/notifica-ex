@@ -10,13 +10,17 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Base64
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import java.io.IOException
@@ -128,6 +132,18 @@ class MainActivity : TauriActivity() {
     // PASSKEYS | the server vouches for the app in /.well-known/assetlinks.json
     val passkeys = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)
     if (passkeys) WebSettingsCompat.setWebAuthenticationSupport(webView.settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP)
+
+    // KEYBOARD | an edge to edge window no longer shrinks for it, the webview ends at its top instead so the page sees the room it has
+    ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+      val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+      val layout = view.layoutParams as? ViewGroup.MarginLayoutParams
+      if (layout != null && layout.bottomMargin != keyboard) {
+        layout.bottomMargin = keyboard
+        view.layoutParams = layout
+      }
+      val rest = WindowInsetsCompat.Builder(insets).setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE).build()     // The page must not leave room for it a second time
+      ViewCompat.onApplyWindowInsets(view, rest)
+    }
 
     // BRIDGE | the only native calls pages of the server get
     webView.addJavascriptInterface(object {
