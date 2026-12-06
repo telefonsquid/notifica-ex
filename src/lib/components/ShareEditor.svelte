@@ -73,7 +73,7 @@
         >
             {#if picks.length > 6}
                 <div class="border-b border-line p-2">
-                    <input bind:value={query} placeholder="Find someone" aria-label="Name" class="w-full rounded-control bg-card px-3 py-2 text-sm outline-none" {@attach (node) => node.focus()} />
+                    <input bind:value={query} placeholder="Find someone" aria-label="Name" class="w-full rounded-control bg-card px-3 py-2 text-sm outline-none" {@attach (node) => node.focus({ preventScroll: true })} />
                 </div>
             {/if}
 

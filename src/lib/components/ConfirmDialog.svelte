@@ -33,7 +33,7 @@
                             </div>
                             <div class="mt-6 flex justify-end gap-2">
                                 <Button style="ghost" onclick={() => settleConfirmation(false)}>Cancel</Button>
-                                <Button onclick={() => settleConfirmation(true)} {@attach (node) => node.focus()}>{request.action}</Button>
+                                <Button onclick={() => settleConfirmation(true)} {@attach (node) => node.focus({ preventScroll: true })}>{request.action}</Button>
                             </div>
                         </div>
                     </div>
