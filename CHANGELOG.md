@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.7 · 2026-12-06
+
+- floating notes on phones now hang from the top of the visible screen and follow the keyboard
+- fixed the dim around a floating note widening the page and ending while scrolling
+- backspace at the start of a list item joins it to the one above instead of splitting the list
+- fixed backspace on some android keyboards not deleting list items
+- updated prosemirror-view to 1.44.1 against words lost on enter on android
+- autofocused fields no longer scroll the page
+- the android app's page now shrinks for the keyboard
+- fixed archive and pin placement on cards that only hold files
+
 ## 0.4.6 · 2026-11-26
 
 - added passkeys for sign in and locked notes

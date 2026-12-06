@@ -1,6 +1,6 @@
 [package]
 name = "notifica-ex"
-version = "0.4.6"
+version = "0.4.7"
 description = "Android shell around a self-hosted Notifica Ex server"
 edition = "2024"
 
