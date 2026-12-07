@@ -2,45 +2,45 @@
     import { afterNavigate, goto } from '$app/navigation'
     import { resolve } from '$app/paths'
     import { page } from '$app/state'
-    import { CARD_WINDOW_FROM, CARDS_ALWAYS_SHOWN, CardWindow } from '#lib/card_window.svelte.ts'
+    import { CARD_WINDOW_FROM, CARDS_ALWAYS_SHOWN, CardWindow } from '#lib/grid/card_window.svelte.ts'
     import NoteView from '#lib/components/Note.svelte'
     import NoteMenu from '#lib/components/NoteMenu.svelte'
     import NotesEmpty from '#lib/components/NotesEmpty.svelte'
     import NoteToolbar from '#lib/components/NoteToolbar.svelte'
-    import { masonry } from '#lib/masonry.ts'
+    import { masonry } from '#lib/grid/masonry.ts'
     import { rise } from '#lib/motion.ts';
-    import { NoteDrag } from '#lib/note_drag.ts';
-    import { noteEditor } from '#lib/note_editor.svelte.ts';
-    import { NoteGrid } from '#lib/note_grid.svelte.ts';
-    import { NoteOpening } from '#lib/note_opening.svelte.ts';
-    import { hiddenNotes, removeNotes } from '#lib/note_removal.ts';
+    import { NoteDrag } from '#lib/grid/note_drag.ts';
+    import { noteEditor } from '#lib/notes/note_editor.svelte.ts';
+    import { NoteGrid } from '#lib/grid/note_grid.svelte.ts';
+    import { NoteOpening } from '#lib/grid/note_opening.svelte.ts';
+    import { hiddenNotes, removeNotes } from '#lib/notes/note_removal.ts';
     import { onAndroidEvent } from '#lib/android.ts';
     import { takeShare } from '#lib/android_share.ts';
-    import { restoreDrafts } from '#lib/draft_restore.ts'
-    import { keepEvents } from '#lib/note_list.ts'
-    import { reveal } from '#lib/note_lock.svelte.ts'
+    import { restoreDrafts } from '#lib/notes/draft_restore.ts'
+    import { keepEvents } from '#lib/notes/note_list.ts'
+    import { reveal } from '#lib/notes/note_lock.svelte.ts'
     import { notify } from '#lib/notifications.svelte.ts'
     import { dialogOpen, menuOpen, typing } from '#lib/overlays.ts'
     import { onCollectionChange } from '#lib/realtime.ts'
-    import { Selection } from '#lib/selection.svelte.ts'
+    import { Selection } from '#lib/grid/selection.svelte.ts'
     import type { Note } from '#lib/schemas/notes.ts';
     import type { ViewFilter, ViewSort } from '#lib/schemas/views.ts';
     import { autoColorOrder } from '#lib/auto_colors.ts';
-    import { groupReminders } from '#lib/reminders.ts';
-    import { freshDefaults } from '#lib/notes.ts';
+    import { groupReminders } from '#lib/reminders/reminders.ts';
+    import { freshDefaults } from '#lib/notes/notes.ts';
     import { defaultSort, emptyFilter, matchesView, noteDefaults, noteText, sortNotes, wordsOf } from '#lib/views.ts';
     import { linkedNote, linkedReschedule } from '#lib/links.ts';
     import RescheduleDialog from '#lib/components/RescheduleDialog.svelte'
-    import { NEW_CELL } from '#lib/relayout.ts';
+    import { NEW_CELL } from '#lib/grid/relayout.ts';
     import { tip } from '#lib/tooltip.svelte.ts'
     import { CheckCheck, X } from '@lucide/svelte'
     import { ContextMenu } from 'bits-ui'
     import { onMount, untrack } from 'svelte'
-    import { getLabels } from '../../api/labels.remote'
-    import { getNotes } from '../../api/notes.remote'
-    import { getReminders } from '../../api/reminders.remote'
-    import { getPeople } from '../../api/users.remote'
-    import { getViews } from '../../api/views.remote';
+    import { getLabels } from '#api/labels.remote.ts'
+    import { getNotes } from '#api/notes.remote.ts'
+    import { getReminders } from '#api/reminders.remote.ts'
+    import { getPeople } from '#api/users.remote.ts'
+    import { getViews } from '#api/views.remote.ts';
 
     // DATA | saves and realtime events merge single notes into the list, the rest refresh
     let [stored, labels, reminders, views, people] = $derived(await Promise.all([getNotes(), getLabels(), getReminders(), getViews(), getPeople()]))

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { page } from '$app/state';
-    import { isSafeUrl, sunkOrder } from '#lib/markdown.ts';
+    import { isSafeUrl, sunkOrder } from '#lib/notes/markdown.ts';
     import { markVisited } from '#lib/visited_links.ts';
     import { sortable } from '#lib/drag_list.ts';
     import { appear, glideRows, rowTops } from '#lib/motion.ts';

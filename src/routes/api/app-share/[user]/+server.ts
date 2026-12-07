@@ -1,4 +1,4 @@
-import { freshDefaults, sharedContent } from '#lib/notes.ts';
+import { freshDefaults, sharedContent } from '#lib/notes/notes.ts';
 import { noteContentSchema } from '#lib/schemas/notes.ts';
 import { keyHolder } from '#lib/server/stream_key.ts';
 import { insertOnePartial } from '#lib/server/queries.ts';

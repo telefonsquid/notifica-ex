@@ -4,7 +4,7 @@
 @import './lib/themes/platinum.css';
 @import './lib/themes/charcoal.css';
 @import './lib/note_colors.css';
-@import './lib/markdown.css';
+@import './lib/notes/markdown.css';
 
 /*
     Three layers, outermost first:
@@ -295,7 +295,7 @@
 }
 
 /* NOTE GRID | a few notes huddle in the middle, many fill the whole width | rows leave room for the label tabs */
-/* Registered so it reads back in px, #lib/masonry.ts adds it up itself */
+/* Registered so it reads back in px, #lib/grid/masonry.ts adds it up itself */
 @property --note-row-gap {
     syntax: '<length>';
     inherits: false;

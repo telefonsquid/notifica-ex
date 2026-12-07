@@ -2,7 +2,7 @@
     import { ArrowUpRight } from '@lucide/svelte';
     import Logo from '#lib/ui/Logo.svelte';
     import { onMount } from 'svelte';
-    import { getAbout } from '../../routes/api/about.remote';
+    import { getAbout } from '#api/about.remote.ts';
 
     const SOURCE = 'https://github.com/telefonsquid/notifica-ex'
 

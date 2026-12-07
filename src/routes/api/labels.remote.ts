@@ -8,7 +8,7 @@ import { command, query } from '#lib/server/remote_function_error_trace.ts';
 import { unwrap } from '#lib/server/result.ts';
 import { signedIn } from '#lib/server/signed_in.ts';
 import { z } from 'zod';
-import { getNotes } from './notes.remote.ts';
+import { getNotes } from '#api/notes.remote.ts';
 
 // LABELS ============================================================
 export const getLabels = query(async () => {

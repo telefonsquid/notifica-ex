@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { markdownToText, renderMarkdown, sinkTask, tasksOf, toggleTask } from '#lib/markdown.ts';
+import { markdownToText, renderMarkdown, sinkTask, tasksOf, toggleTask } from '#lib/notes/markdown.ts';
 
 // CHECKLISTS ====================================================================================================
 // Cards tick tasks by their index among the rendered checkboxes, so all three must agree

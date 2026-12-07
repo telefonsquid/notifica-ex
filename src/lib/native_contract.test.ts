@@ -1,4 +1,4 @@
-import { SNOOZE_CHOICES } from '#lib/reminders.ts';
+import { SNOOZE_CHOICES } from '#lib/reminders/reminders.ts';
 import type { Push } from '#lib/server/push.ts';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';

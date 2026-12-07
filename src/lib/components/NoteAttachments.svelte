@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { attachmentUrl } from '#lib/attachments.ts';
+    import { attachmentUrl } from '#lib/notes/attachments.ts';
     import { formatBytes, type FileInfo } from '#lib/limits.ts';
     import { appear, unfold } from '#lib/motion.ts';
     import { tip } from '#lib/tooltip.svelte.ts';

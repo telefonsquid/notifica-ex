@@ -1,9 +1,9 @@
-import { clockOf, dayAt, occurrenceAfter, sameClockOn } from '#lib/reminders.ts';
+import { clockOf, dayAt, occurrenceAfter, sameClockOn } from '#lib/reminders/reminders.ts';
 import { IMAGE_TYPES, LIMITS } from '#lib/schema_limits.ts';
 import type { ImportedNote } from '#lib/schemas/imports.ts';
 import type { NoteColor } from '#lib/schemas/notes.ts';
 import type { ReminderRule, Weekday } from '#lib/schemas/reminders.ts';
-import { readZip, type ZipEntry } from '#lib/zip.ts';
+import { readZip, type ZipEntry } from '#lib/import/zip.ts';
 
 /*
     Reads a Google Takeout export: Keep notes, one JSON file each with their files beside them,

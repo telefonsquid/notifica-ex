@@ -1,5 +1,5 @@
 import { PUBLIC_VAPID_KEY } from '$app/env/public';
-import { addPushSubscription, getAppSchedule, getAppStream, removePushSubscription } from '../routes/api/reminders.remote';
+import { addPushSubscription, getAppSchedule, getAppStream, removePushSubscription } from '#api/reminders.remote.ts';
 
 // Which account and subscription the server already knows of, so an ordinary page load asks it nothing
 const REGISTERED = 'notifica-push-registered';

@@ -28,7 +28,7 @@
     import { hasPermission } from '#lib/user.ts'
     import { Bell, CircleUserRound, Info, Palette, PanelsTopLeft, Plus, ScrollText, ShieldCheck, Tag, Users } from '@lucide/svelte'
     import { untrack } from 'svelte'
-    import { createLabel, getLabels } from '../../api/labels.remote'
+    import { createLabel, getLabels } from '#api/labels.remote.ts'
     import type { NoteColor } from '#lib/schemas/notes.ts'
     import { setCheckedLast, setNoteColor } from '../../api/settings.remote'
     import type { PageProps } from './$types';

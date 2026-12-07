@@ -47,7 +47,7 @@ Colours are stored as names from `NOTE_COLORS`, see the `theming` skill.
 
 ## Locked notes
 
-- The browser encrypts, the server only stores. `#lib/note_crypto.ts` holds the format: a random AES-GCM account key, wrapped by PBKDF2 from the account password into `users.noteLock`. Sealed bodies read `v1.<keyId>.<iv>.<ct>`.
+- The browser encrypts, the server only stores. `#lib/notes/note_crypto.ts` holds the format: a random AES-GCM account key, wrapped by PBKDF2 from the account password into `users.noteLock`. Sealed bodies read `v1.<keyId>.<iv>.<ct>`.
 - `lockNote` and `unlockNote` in `notes.remote.ts` switch a note, owner only, unshared and without files. `updateNote` takes `sealed` in place of `body` for a locked note and refuses a plain body (409). Share, uploads and MCP body changes are refused, MCP reports the note as `locked`.
 - `changePassword` takes a rewrapped lock (`relock()` in the browser), `setPassword` from a mail link clears `noteLock`, which leaves sealed notes unreadable. Duplicate copies `sealed`.
 - A passkey with PRF opens them too: its secret goes through HKDF and wraps the same account key into `passkeys.noteKey` (`lockForPasskey()`, `openWithPasskey()`). It names the key by id, so it survives a password change and is ignored after a mail reset. A passkey added before the first locked note gets its own button in Settings, some devices hand out the secret only on use. The text passed to PRF (`SECRET_FOR`) must never change.
@@ -85,7 +85,7 @@ Colours are stored as names from `NOTE_COLORS`, see the `theming` skill.
 
 The root layout hands the auth token to the browser (the cookie stays httpOnly), the `(app)` layout connects once. Pages subscribe with `onCollectionChange()` from `#lib/realtime.ts` (bursts coalesce, the third argument marks events the page already shows, the callback gets the others) and react with `query().refresh()` for remote queries, `invalidateAll()` for load data. After a reconnect everything is invalidated once.
 
-Notes are the exception, with 500 of them a refresh weighs 270 KB: commands answer with their one note and `kept()` from `#lib/note_list.ts` merges it into `getNotes()`, realtime events go in the same way through `keepEvents()`. Whatever isn't about one note (deleting a label, leaving) still refreshes.
+Notes are the exception, with 500 of them a refresh weighs 270 KB: commands answer with their one note and `kept()` from `#lib/notes/note_list.ts` merges it into `getNotes()`, realtime events go in the same way through `keepEvents()`. Whatever isn't about one note (deleting a label, leaving) still refreshes.
 
 ## Ordering
 

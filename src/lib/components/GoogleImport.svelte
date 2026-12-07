@@ -1,8 +1,8 @@
 <script lang="ts">
     import { page } from '$app/state';
-    import { uploadAttachment } from '#lib/attachments.ts';
-    import { readTakeout, type ImportFile, type Takeout } from '#lib/google_import.ts';
-    import { shrink, uploadImage } from '#lib/images.ts';
+    import { uploadAttachment } from '#lib/notes/attachments.ts';
+    import { readTakeout, type ImportFile, type Takeout } from '#lib/import/google_import.ts';
+    import { shrink, uploadImage } from '#lib/notes/images.ts';
     import { unfold } from '#lib/motion.ts';
     import { notify } from '#lib/notifications.svelte.ts';
     import { safeAction } from '#lib/safe_action.ts';
@@ -10,7 +10,7 @@
     import type { ImportResult } from '#lib/schemas/imports.ts';
     import Button from '#lib/ui/Button.svelte';
     import { Download, FolderOpen, X } from '@lucide/svelte';
-    import { importNotes } from '../../routes/api/imports.remote';
+    import { importNotes } from '#api/imports.remote.ts';
 
     // Notes and tasks from a Google Takeout export, read in the browser and sent in batches
 

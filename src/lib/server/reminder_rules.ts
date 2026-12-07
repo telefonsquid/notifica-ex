@@ -1,4 +1,4 @@
-import { firstOccurrence, normalizeRule } from '#lib/reminders.ts';
+import { firstOccurrence, normalizeRule } from '#lib/reminders/reminders.ts';
 import type { ReminderRule } from '#lib/schemas/reminders.ts';
 import { error } from '@sveltejs/kit';
 

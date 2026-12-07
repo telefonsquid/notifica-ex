@@ -3,7 +3,7 @@
     import type { Label } from '#lib/schemas/notes.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import { PaintBucket } from '@lucide/svelte';
-    import { updateLabel } from '../../routes/api/labels.remote';
+    import { updateLabel } from '#api/labels.remote.ts';
 
     // PROPS
     let { label }: { label: Label } = $props()

@@ -1,8 +1,8 @@
 import { onNavigate } from '$app/navigation';
 import { page } from '$app/state';
-import { pack } from '#lib/masonry.ts';
+import { pack } from '#lib/grid/masonry.ts';
 import { duration, easing } from '#lib/motion.ts';
-import { floatCell, forgetCell, glide, measure, NEW_CELL, offscreen } from '#lib/relayout.ts';
+import { floatCell, forgetCell, glide, measure, NEW_CELL, offscreen } from '#lib/grid/relayout.ts';
 import { flushSync, untrack } from 'svelte';
 import type { TransitionConfig } from 'svelte/transition';
 

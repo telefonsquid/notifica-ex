@@ -4,7 +4,7 @@
     import { page } from '$app/state'
     import { formatBytes } from '#lib/limits.ts'
     import { rise } from '#lib/motion.ts'
-    import { noteEditor } from '#lib/note_editor.svelte.ts'
+    import { noteEditor } from '#lib/notes/note_editor.svelte.ts'
     import { loginPath } from '#lib/return_path.ts'
     import { safeAction } from '#lib/safe_action.ts'
     import { IMAGE_THUMB } from '#lib/schema_limits.ts'
@@ -14,7 +14,7 @@
     import Markdown from '#lib/ui/Markdown.svelte'
     import { Download } from '@lucide/svelte'
     import { onMount, untrack } from 'svelte'
-    import { saveLinkedNote } from '../../api/links.remote'
+    import { saveLinkedNote } from '#api/links.remote.ts'
 
     /*
         A note opened through its link without an account.

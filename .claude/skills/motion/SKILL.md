@@ -38,7 +38,7 @@ Motion is deliberate: everything that changes place or size glides, nothing pops
 
 ## Masonry
 
-`#lib/masonry.ts` places every cell explicitly on 1px grid rows, each in the column (or column pair for a wide card) that ends highest, in sort order. CSS only sets the column count, the vertical gap is `--note-row-gap`. It repacks through a ResizeObserver, a new cell gets watched and its first report packs it, so a change never packs twice. `glide()` takes it as its layout step so cards glide straight to the packed spot. Leaving cells taken out of the flow by `floatCell()` (`data-floating`) are skipped. The `data-*` attributes the glides and the packer rely on are listed at the top of `#lib/relayout.ts`. `pack()` reads every span before it writes a placement: one read per placement forces a full layout each time, which cost seconds at 500 notes.
+`#lib/grid/masonry.ts` places every cell explicitly on 1px grid rows, each in the column (or column pair for a wide card) that ends highest, in sort order. CSS only sets the column count, the vertical gap is `--note-row-gap`. It repacks through a ResizeObserver, a new cell gets watched and its first report packs it, so a change never packs twice. `glide()` takes it as its layout step so cards glide straight to the packed spot. Leaving cells taken out of the flow by `floatCell()` (`data-floating`) are skipped. The `data-*` attributes the glides and the packer rely on are listed at the top of `#lib/grid/relayout.ts`. `pack()` reads every span before it writes a placement: one read per placement forces a full layout each time, which cost seconds at 500 notes.
 
 An open card (`.wide`) keeps `--note-open-gap` from its neighbour on the side its label tabs show, above it only when a note sits there. `pack()` clears all placements to count the columns, so it holds the grid's height with `min-height` meanwhile: the collapsed page would clamp the scroll position to the top.
 
@@ -46,7 +46,7 @@ The grid has `overflow-anchor: none`, so the browser never anchors the scroll. P
 
 ## Long lists
 
-Above `CARD_WINDOW_FROM` (200) visible notes, `#lib/card_window.svelte.ts` keeps only cards within `REACH` of the screen. The others stay in the grid as empty boxes of their remembered height, `estimatedHeight()` until they were seen once, so masonry, `measure()` and `glide()` need no special case. A card swapping its guess for its real height keeps its column: the packer only places afresh when the order, the spans or the column count changed, else every scroll reshuffled the grid. The open card and the first `CARDS_ALWAYS_SHOWN` always render. Browser find only sees rendered cards, the app's search sees all.
+Above `CARD_WINDOW_FROM` (200) visible notes, `#lib/grid/card_window.svelte.ts` keeps only cards within `REACH` of the screen. The others stay in the grid as empty boxes of their remembered height, `estimatedHeight()` until they were seen once, so masonry, `measure()` and `glide()` need no special case. A card swapping its guess for its real height keeps its column: the packer only places afresh when the order, the spans or the column count changed, else every scroll reshuffled the grid. The open card and the first `CARDS_ALWAYS_SHOWN` always render. Browser find only sees rendered cards, the app's search sees all.
 
 ## Page changes
 

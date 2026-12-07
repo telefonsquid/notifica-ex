@@ -12,7 +12,7 @@
     import { tip } from '#lib/tooltip.svelte.ts';
     import Button from '#lib/ui/Button.svelte';
     import { Copy, Link, Trash2, UserMinus, X } from '@lucide/svelte';
-    import { createInviteLink, deleteContact, getContacts, getInvites, revokeInviteLink } from '../../routes/api/contacts.remote';
+    import { createInviteLink, deleteContact, getContacts, getInvites, revokeInviteLink } from '#api/contacts.remote.ts';
 
     // People this account can share notes with, and the links that add more
 

@@ -5,7 +5,7 @@
     import AuthPage from '#lib/components/AuthPage.svelte'
     import { notify } from '#lib/notifications.svelte.ts'
     import { safeAction } from '#lib/safe_action.ts'
-    import { acceptInvite } from '../../api/contacts.remote'
+    import { acceptInvite } from '#api/contacts.remote.ts'
 
     let { data } = $props()
 

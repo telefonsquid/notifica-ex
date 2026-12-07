@@ -1,9 +1,9 @@
-import { claimTab, fitted, forgetDraft, oneAtATime, orphanedDrafts, rescued, restoreOf } from '#lib/drafts.ts';
-import { kept } from '#lib/note_list.ts';
+import { claimTab, fitted, forgetDraft, oneAtATime, orphanedDrafts, rescued, restoreOf } from '#lib/notes/drafts.ts';
+import { kept } from '#lib/notes/note_list.ts';
 import { notify } from '#lib/notifications.svelte.ts';
 import { safeAction } from '#lib/safe_action.ts';
 import type { Label, Note } from '#lib/schemas/notes.ts';
-import { createNote, updateNote } from '../routes/api/notes.remote';
+import { createNote, updateNote } from '#api/notes.remote.ts';
 
 // Hands what pages now gone left behind to the server | a failed one stays for the next load
 export async function restoreDrafts(notes: () => Note[], labels: () => Label[], me: string){

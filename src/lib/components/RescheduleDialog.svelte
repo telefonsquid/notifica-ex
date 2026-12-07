@@ -1,12 +1,12 @@
 <script lang="ts">
     import { duration, easing, rise, sink } from '#lib/motion.ts';
-    import { snoozeUntil } from '#lib/reminders.ts';
+    import { snoozeUntil } from '#lib/reminders/reminders.ts';
     import { safeAction } from '#lib/safe_action.ts';
     import { toLocalInput } from '#lib/time_format.ts';
     import Button from '#lib/ui/Button.svelte';
     import { Dialog } from 'bits-ui';
     import { fade } from 'svelte/transition';
-    import { rescheduleOccurrence } from '../../routes/api/reminders.remote';
+    import { rescheduleOccurrence } from '#api/reminders.remote.ts';
 
     // The choices behind the Android notification's Reschedule button, for one occurrence
     let {

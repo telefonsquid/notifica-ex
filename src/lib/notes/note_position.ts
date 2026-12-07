@@ -1,4 +1,4 @@
-import { parseTimestamp } from '#lib/reminders.ts';
+import { parseTimestamp } from '#lib/reminders/reminders.ts';
 import type { Note } from '#lib/schemas/notes.ts';
 import type { ViewSort } from '#lib/schemas/views.ts';
 

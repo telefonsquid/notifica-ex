@@ -37,7 +37,7 @@ export const noteContentSchema = z.object({
     archived: z.boolean()
 });
 
-// A locked body as the browser encrypted it, see #lib/note_lock.svelte.ts
+// A locked body as the browser encrypted it, see #lib/notes/note_lock.svelte.ts
 export const sealedSchema = limitedText('Locked text', LIMITS.NOTE_SEALED).regex(/^v1\.[\w-]{8,32}\.[\w-]{16}\.[\w-]+$/, 'Locked text is malformed.');
 
 // Name pocketbase gave an uploaded file

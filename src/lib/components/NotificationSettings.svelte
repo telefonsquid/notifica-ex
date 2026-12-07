@@ -2,10 +2,10 @@
     import { PUBLIC_NTFY_URL } from '$app/env/public';
     import { invalidateAll } from '$app/navigation';
     import { onAndroidEvent } from '#lib/android.ts';
-    import { androidApp, browserPushBlocker, browserPushEndpoint, browserPushOn, disableBrowserPush, enableBrowserPush } from '#lib/device_notifications.ts';
+    import { androidApp, browserPushBlocker, browserPushEndpoint, browserPushOn, disableBrowserPush, enableBrowserPush } from '#lib/reminders/device_notifications.ts';
     import { unfold } from '#lib/motion.ts';
     import { notify } from '#lib/notifications.svelte.ts';
-    import type { TestChannel } from '#lib/reminders.ts';
+    import type { TestChannel } from '#lib/reminders/reminders.ts';
     import { safeAction } from '#lib/safe_action.ts';
     import type { User } from '#lib/schemas/users.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
@@ -13,7 +13,7 @@
     import Switch from '#lib/ui/Switch.svelte';
     import { Check, Dices, Send } from '@lucide/svelte';
     import { onMount, untrack } from 'svelte';
-    import { sendTestReminder, setAppPaused, setNtfyPaused, setNtfyTopic } from '../../routes/api/reminders.remote';
+    import { sendTestReminder, setAppPaused, setNtfyPaused, setNtfyTopic } from '#api/reminders.remote.ts';
 
     // PROPS
     let { user }: { user: User } = $props()

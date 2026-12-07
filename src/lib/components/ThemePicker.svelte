@@ -3,7 +3,7 @@
     import { THEMES, type ThemeName } from '#lib/themes/index.ts';
     import { switchTheme } from '#lib/themes/switch.ts';
     import CheckMark from '#lib/ui/CheckMark.svelte';
-    import { setPreference } from '../../routes/api/settings.remote';
+    import { setPreference } from '#api/settings.remote.ts';
 
     // PROPS
     let { current }: { current: ThemeName } = $props()

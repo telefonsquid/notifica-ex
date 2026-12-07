@@ -1,6 +1,6 @@
 import { importBatchSchema } from '#lib/schemas/imports.ts';
 import { importNotes as importInto } from '#lib/server/imports.ts';
-import { getReminders } from './reminders.remote.ts';
+import { getReminders } from '#api/reminders.remote.ts';
 import { command } from '#lib/server/remote_function_error_trace.ts';
 import { signedIn } from '#lib/server/signed_in.ts';
 

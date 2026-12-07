@@ -1,12 +1,12 @@
 import { cssEasing, duration } from '#lib/motion.ts';
-import type { NoteGrid } from '#lib/note_grid.svelte.ts';
-import { kept } from '#lib/note_list.ts';
-import { positionBetween } from '#lib/note_position.ts';
-import { cellOf } from '#lib/relayout.ts';
+import type { NoteGrid } from '#lib/grid/note_grid.svelte.ts';
+import { kept } from '#lib/notes/note_list.ts';
+import { positionBetween } from '#lib/notes/note_position.ts';
+import { cellOf } from '#lib/grid/relayout.ts';
 import { safeAction } from '#lib/safe_action.ts';
 import type { Note } from '#lib/schemas/notes.ts';
 import type { ViewSort } from '#lib/schemas/views.ts';
-import { moveNote } from '../routes/api/notes.remote';
+import { moveNote } from '#api/notes.remote.ts';
 
 type Held = {
     id: string

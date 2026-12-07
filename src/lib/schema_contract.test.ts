@@ -1,5 +1,5 @@
 import { NOTE_COLORS } from '#lib/note_colors.ts';
-import { REPEATS, WEEKDAY_CODES } from '#lib/reminders.ts';
+import { REPEATS, WEEKDAY_CODES } from '#lib/reminders/reminders.ts';
 import { IMAGE_THUMB, IMAGE_TYPES, LIMITS, UPLOAD_FORM_OVERHEAD } from '#lib/schema_limits.ts';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';

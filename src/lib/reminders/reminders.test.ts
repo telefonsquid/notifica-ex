@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { describeRule, firstOccurrence, isDue, movedOn, occurrenceAfter, snoozeUntil, upcomingTimes } from '#lib/reminders.ts';
+import { describeRule, firstOccurrence, isDue, movedOn, occurrenceAfter, snoozeUntil, upcomingTimes } from '#lib/reminders/reminders.ts';
 
 // Rules as the form stores them, in Berlin unless a test says otherwise
 const rule = (overrides: Partial<Parameters<typeof occurrenceAfter>[0]>) => ({ at: '2026-10-20T07:00:00.000Z', repeat: 'days' as const, every: 1, weekdays: [], until: '', timezone: 'Europe/Berlin', ...overrides })

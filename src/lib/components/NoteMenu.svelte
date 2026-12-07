@@ -1,19 +1,19 @@
 <script lang="ts">
     import { COLOR_GROUPS, colorName } from '#lib/note_colors.ts';
-    import { offerArchiveUndo, removeNotes } from '#lib/note_removal.ts';
+    import { offerArchiveUndo, removeNotes } from '#lib/notes/note_removal.ts';
     import { safeAction } from '#lib/safe_action.ts';
-    import { describeRule, NEW_REMINDER } from '#lib/reminders.ts';
-    import { archiveChange } from '#lib/notes.ts';
+    import { describeRule, NEW_REMINDER } from '#lib/reminders/reminders.ts';
+    import { archiveChange } from '#lib/notes/notes.ts';
     import type { Label, Note, NoteColor } from '#lib/schemas/notes.ts';
     import type { Reminder } from '#lib/schemas/reminders.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import { showHistory } from '#lib/singletons/reminder_history.svelte.ts';
     import { Archive, ArchiveRestore, BellOff, BellPlus, Check, ChevronRight, Copy, History, Lock, LockOpen, LogOut, Minus, Palette, Pin, PinOff, SquareCheck, Tag, Trash2, X } from '@lucide/svelte';
     import { DropdownMenu as Menu } from 'bits-ui';
-    import { kept } from '#lib/note_list.ts';
-    import { lost, toggleLock } from '#lib/note_lock.svelte.ts';
-    import { duplicateNote, updateNote } from '../../routes/api/notes.remote';
-    import { removeReminder } from '../../routes/api/reminders.remote';
+    import { kept } from '#lib/notes/note_list.ts';
+    import { lost, toggleLock } from '#lib/notes/note_lock.svelte.ts';
+    import { duplicateNote, updateNote } from '#api/notes.remote.ts';
+    import { removeReminder } from '#api/reminders.remote.ts';
 
     /*
         Actions for the right click menu of a card, or as icon buttons for the selection bar. Bits shares the item parts

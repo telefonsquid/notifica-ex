@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { WEEKDAYS } from '#lib/reminders.ts';
+    import { WEEKDAYS } from '#lib/reminders/reminders.ts';
     import type { Weekday } from '#lib/schemas/reminders.ts';
 
     // PROPS

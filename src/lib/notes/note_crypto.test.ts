@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { createLock, keyOf, lockForPasskey, openLock, openWithPasskey, relock, seal, unseal } from '#lib/note_crypto.ts';
+import { createLock, keyOf, lockForPasskey, openLock, openWithPasskey, relock, seal, unseal } from '#lib/notes/note_crypto.ts';
 import { sealedSchema } from '#lib/schemas/notes.ts';
 import { passkeyNoteKeyInputSchema } from '#lib/schemas/passkeys.ts';
 import { noteLockSchema } from '#lib/schemas/users.ts';

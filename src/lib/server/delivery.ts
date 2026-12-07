@@ -1,4 +1,4 @@
-import type { TestChannel } from '#lib/reminders.ts';
+import type { TestChannel } from '#lib/reminders/reminders.ts';
 import type { User } from '#lib/schemas/users.ts';
 import { broadcast } from '#lib/server/app_stream.ts';
 import { sendNtfy } from '#lib/server/ntfy.ts';

@@ -7,7 +7,7 @@
     import { tip } from '#lib/tooltip.svelte.ts';
     import { ChevronDown, ChevronUp, GripVertical } from '@lucide/svelte';
     import { flip } from 'svelte/animate';
-    import { reorderAutoColors } from '../../routes/api/labels.remote';
+    import { reorderAutoColors } from '#api/labels.remote.ts';
 
     // PROPS
     let { labels }: { labels: Label[] } = $props()

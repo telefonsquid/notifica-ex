@@ -6,7 +6,7 @@
     import Choice from '#lib/ui/Choice.svelte';
     import { Check, Copy, RefreshCw, UserPlus, X } from '@lucide/svelte';
     import { Popover } from 'bits-ui';
-    import { getNoteLink } from '../../routes/api/links.remote';
+    import { getNoteLink } from '#api/links.remote.ts';
 
     // Anyone holding the link sees the note, signed in people find it in their grid
     type Link = {

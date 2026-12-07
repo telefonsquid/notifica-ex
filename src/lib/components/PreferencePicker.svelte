@@ -3,7 +3,7 @@
     import type { PreferenceName } from '#lib/preferences.ts';
     import CheckMark from '#lib/ui/CheckMark.svelte';
     import type { Snippet } from 'svelte';
-    import { setPreference } from '../../routes/api/settings.remote';
+    import { setPreference } from '#api/settings.remote.ts';
 
     // PROPS
     let {

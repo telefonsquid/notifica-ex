@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { autoColorOrder, lastPriority, shownColor } from '#lib/auto_colors.ts';
 import { colorName } from '#lib/note_colors.ts';
-import { archiveChange, contentOf, emptyNote, estimatedHeight, freshDefaults, mergeNotes, sharedContent } from '#lib/notes.ts';
+import { archiveChange, contentOf, emptyNote, estimatedHeight, freshDefaults, mergeNotes, sharedContent } from '#lib/notes/notes.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { formatDistance } from '#lib/time_format.ts';
 import { noteContentSchema, type Label, type Note, type NoteColor } from '#lib/schemas/notes.ts';

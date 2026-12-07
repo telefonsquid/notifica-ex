@@ -1,4 +1,4 @@
-import { removalQueue, type RemovedNote } from '#lib/removals.ts';
+import { removalQueue, type RemovedNote } from '#lib/notes/removals.ts';
 import { describe, expect, test } from 'bun:test';
 
 const NOTE = { id: 'a', owner: 'me' }

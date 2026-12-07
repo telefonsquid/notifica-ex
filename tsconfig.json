@@ -14,5 +14,5 @@
 		"noImplicitAny": false
 	},
 	"include": ["src", "test", "*"]
-	// #lib is a subpath import in package.json, other aliases go in the SvelteKit config
+	// #lib and #api are subpath imports in package.json, other aliases go in the SvelteKit config
 }

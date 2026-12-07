@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { getAbout } from '../../routes/api/about.remote';
+    import { getAbout } from '#api/about.remote.ts';
 
     // DATA
     let about = $derived(await getAbout())

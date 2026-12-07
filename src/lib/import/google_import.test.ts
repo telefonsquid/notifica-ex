@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { keepNote, readTakeout, taskNotes } from '#lib/google_import.ts';
-import { tasksOf } from '#lib/markdown.ts';
+import { keepNote, readTakeout, taskNotes } from '#lib/import/google_import.ts';
+import { tasksOf } from '#lib/notes/markdown.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 
 // KEEP =========================================================================================================

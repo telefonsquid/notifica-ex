@@ -6,7 +6,7 @@
     import { notify } from '#lib/notifications.svelte.ts'
     import { safeAction } from '#lib/safe_action.ts';
     import Input from '#lib/ui/Input.svelte'
-    import { setPassword } from '../../api/users.remote'
+    import { setPassword } from '#api/users.remote.ts'
 
     let password = $state('')
     let passwordConfirm = $state('')

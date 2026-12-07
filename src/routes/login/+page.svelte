@@ -10,8 +10,8 @@
     import Input from '#lib/ui/Input.svelte'
     import { KeyRound } from '@lucide/svelte';
     import { onMount } from 'svelte';
-    import { loginUser } from '../api/auth.remote'
-    import { finishPasskeyLogin, startPasskeyLogin } from '../api/passkeys.remote';
+    import { loginUser } from '#api/auth.remote.ts'
+    import { finishPasskeyLogin, startPasskeyLogin } from '#api/passkeys.remote.ts';
 
     let email = $state('')
     let password = $state('')

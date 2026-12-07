@@ -1,5 +1,5 @@
-import { estimatedHeight } from '#lib/notes.ts';
-import { idOf } from '#lib/relayout.ts';
+import { estimatedHeight } from '#lib/notes/notes.ts';
+import { idOf } from '#lib/grid/relayout.ts';
 import type { Note } from '#lib/schemas/notes.ts';
 import type { Attachment } from 'svelte/attachments';
 import { SvelteSet } from 'svelte/reactivity';
