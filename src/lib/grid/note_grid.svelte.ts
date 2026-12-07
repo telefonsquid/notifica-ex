@@ -2,7 +2,7 @@ import { onNavigate } from '$app/navigation';
 import { page } from '$app/state';
 import { pack } from '#lib/grid/masonry.ts';
 import { duration, easing } from '#lib/motion.ts';
-import { floatCell, forgetCell, glide, measure, NEW_CELL, offscreen } from '#lib/grid/relayout.ts';
+import { bodyOf, cellById, floatCell, forgetCell, glide, heirOf, measure, NEW_CELL, offscreen, type Staggered } from '#lib/grid/relayout.ts';
 import { flushSync, untrack } from 'svelte';
 import type { TransitionConfig } from 'svelte/transition';
 
@@ -17,6 +17,9 @@ export class NoteGrid {
     #before: Map<string, DOMRect> | undefined
     #pending = false
     #quick = false
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    #late: Staggered = new Map()        // Read once by the glide, nothing renders from it
+    #gather: string | null = null
 
     // Rects before the next change, the first one wins until its glide ran | the create button joins it even then
     // Quick glides back faster, a closing note shouldn't keep the grid waiting
@@ -25,6 +28,33 @@ export class NoteGrid {
         this.#before ??= measure(this.element)
         if(origin) this.#before.set(NEW_CELL, origin)
         if(quick) this.#quick = true
+    }
+
+    // FANNING | the stack's caption grows into the head, its notes come out from under the front one, which is the first of them
+    spread(stack: string, ids: string[]){
+        const cell = this.element && cellById(this.element, stack)
+        const caption = cell?.querySelector('[data-stack-caption]')?.getBoundingClientRect()
+        const front = cell?.querySelector('[data-stack-front]')?.getBoundingClientRect()
+        if(!this.#before || !caption || !front) return
+
+        this.#before.set(stack, caption)
+        ids.forEach((id, index) => {
+            this.#before!.set(id, front)
+            this.#late.set(id, index)
+        })
+    }
+
+    // Cards coming out of a stack glide there, they don't rise
+    emerges = (id: string) => this.#late.has(id)
+
+    // FOLDING | the stack's notes leaving from now on fly into its card, until the next fan | outros may start after the glide
+    // The card starts as the head over the first note, so the caption comes from the head and the front from that note
+    gather(stack: string | null, first?: string){
+        this.#gather = stack
+        const head = stack && this.#before?.get(stack)
+        const note = first && this.#before?.get(first)
+        if(!head || !note) return
+        this.#before!.set(stack!, new DOMRect(note.left, head.top, note.width, note.bottom - head.top))
     }
 
     // Order holds still while frozen, every autosave would reshuffle an open card otherwise
@@ -60,10 +90,12 @@ export class NoteGrid {
                 const from = this.#before
                 const element = this.element
                 const speed = this.#quick ? 'base' : 'slow'
+                const late = this.#late
                 this.#before = undefined
                 this.#pending = false
                 this.#quick = false
-                if(element && from) glide(element, from, () => pack(element), speed)
+                this.#late = new Map()      // eslint-disable-line svelte/prefer-svelte-reactivity
+                if(element && from) glide(element, from, () => pack(element), speed, late)
             })
         })
     }
@@ -80,10 +112,33 @@ export class NoteGrid {
         const frame = this.element?.getBoundingClientRect()
         if(frame) floatCell(node, { left: `${from.left - frame.left}px`, top: `${from.top - frame.top}px`, width: `${from.width}px` })
 
+        const into = this.#gather && node.dataset.stack === this.#gather && node.dataset.full === undefined && this.element ? heirOf(this.element, this.#gather) ?? cellById(this.element, this.#gather) : null
+        if(into) return this.#flyInto(node, from, into)
+
         return {
             duration: duration('fast'),
             easing: easing('out'),
             css: (t) => `opacity: ${t}; scale: ${0.97 + 0.03 * t};`
+        }
+    }
+
+    // Follows the stack card while it glides home, under it, fading on the last stretch
+    #flyInto = (node: HTMLElement, from: DOMRect, into: HTMLElement): TransitionConfig => {
+
+        const grid = this.element!
+        node.style.zIndex = '0'
+
+        return {
+            duration: duration('slow'),
+            easing: easing('emphasized'),
+            tick: (t) => {
+                const u = 1 - t
+                const to = (into.querySelector('[data-stack-front]') ?? bodyOf(into)).getBoundingClientRect()
+                const frame = grid.getBoundingClientRect()
+                node.style.left = `${from.left + u * (to.left - from.left) - frame.left}px`
+                node.style.top = `${from.top + u * (to.top - from.top) - frame.top}px`
+                node.style.opacity = `${Math.min(1, t * 2.5)}`
+            }
         }
     }
 }

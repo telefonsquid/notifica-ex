@@ -1,4 +1,4 @@
-import { cssEasing, duration, type DurationToken } from '#lib/motion.ts';
+import { cssEasing, duration, stagger, type DurationToken } from '#lib/motion.ts';
 
 /*
     What the grid's markup promises this file and the masonry packer:
@@ -10,6 +10,11 @@ import { cssEasing, duration, type DurationToken } from '#lib/motion.ts';
     data-resizing on that part while it glides to a new size
     data-dragging on a cell that follows the pointer instead of gliding
     data-floating on a leaving cell out of the flow, the packer gives it no spot
+    data-full on a cell that crosses every column
+    data-span-to on a cell whose backdrop reaches down to the end of the cell it names, the packer sets --span-height
+    data-stays on an inert part that never leaves, like a folded stack's front note, it keeps its space
+    data-flip-from on a cell that takes the place of another, a new stack of the note it grew from, it glides from that one's rect
+    data-flip-part on a part pinned to its body's top left corner, it travels from the part of that name the cell had before
 */
 
 // The cell of a note not stored yet, the create button stands in for its old rect
@@ -18,6 +23,7 @@ export const NEW_CELL = 'new'
 export const idOf = (cell: HTMLElement) => cell.dataset.flip
 export const cellOf = (node: Element | null | undefined) => node?.closest<HTMLElement>('[data-flip]') ?? null
 export const cellById = (root: ParentNode, id: string) => root.querySelector<HTMLElement>(`[data-flip="${id}"]`)
+export const heirOf = (root: ParentNode, id: string) => root.querySelector<HTMLElement>(`[data-flip-from="${id}"]`)
 
 // A cell on its way out, the glides leave it alone from here on
 export function forgetCell(cell: HTMLElement){
@@ -31,14 +37,24 @@ export function floatCell(cell: HTMLElement, style: Partial<CSSStyleDeclaration>
 }
 
 // Rects of every cell marked with data-flip, keyed by its value | taken before an update, mid glide too
+// Named parts inside go under the cell's id and their name
 export function measure(root: ParentNode): Map<string, DOMRect> {
     const cells = root.querySelectorAll<HTMLElement>('[data-flip]')
-    return withoutLeaving(root, () => new Map([...cells].map((cell) => [cell.dataset.flip!, bodyOf(cell).getBoundingClientRect()])))
+    const parts = root.querySelectorAll<HTMLElement>('[data-flip] [data-flip-part]')
+    return withoutLeaving(root, () => new Map([
+        ...[...cells].map((cell) => [cell.dataset.flip!, bodyOf(cell).getBoundingClientRect()] as const),
+        ...[...parts].flatMap((part) => partKey(part) ? [[partKey(part)!, part.getBoundingClientRect()] as const] : [])
+    ]))
 }
 
-// Svelte makes leaving elements inert until their outro ends, so their space counts as gone already
+const partKey = (part: HTMLElement) => {
+    const id = cellOf(part)?.dataset.flip
+    return id && `${id}/${part.dataset.flipPart}`
+}
+
+// Svelte makes leaving elements inert until their outro ends, so their space counts as gone already | data-stays marks one inert for good
 export function withoutLeaving<T>(root: ParentNode, read: () => T): T {
-    const leaving = [...root.querySelectorAll<HTMLElement>('[data-flip] [inert]')]
+    const leaving = [...root.querySelectorAll<HTMLElement>('[data-flip] [inert]:not([data-stays])')]
     leaving.forEach((node) => node.style.display = 'none')
     const result = read()
     leaving.forEach((node) => node.style.display = '')
@@ -47,7 +63,10 @@ export function withoutLeaving<T>(root: ParentNode, read: () => T): T {
 
 // GLIDE | cells move from where they were to where the update put them | data-flip-body marks the part inside that resizes
 // Layout runs once the cells hold their natural size, before the new rects are read
-export function glide(root: ParentNode, before: Map<string, DOMRect>, layout?: () => void, speed: DurationToken = 'slow'){
+// Late cells leave after the others, in order, the earlier on top | cells coming out of one spot
+export type Staggered = Map<string, number>
+
+export function glide(root: ParentNode, before: Map<string, DOMRect>, layout?: () => void, speed: DurationToken = 'slow', late: Staggered = new Map()){
     const time = duration(speed)
     const timing = { duration: time, easing: cssEasing('emphasized') }
 
@@ -60,9 +79,12 @@ export function glide(root: ParentNode, before: Map<string, DOMRect>, layout?: (
     const heights = withoutLeaving(root, () => new Map(cells.map((cell) => [cell, cell.getBoundingClientRect().height])))
 
     for(const cell of cells){
-        const from = before.get(cell.dataset.flip!)
+        // A new cell in another's place starts from there, its own entrance gives way
+        const own = before.get(cell.dataset.flip!)
+        const from = own ?? before.get(cell.dataset.flipFrom ?? '')
         const to = after.get(cell.dataset.flip!)
         if(!from || !to) continue
+        if(!own) cell.getAnimations().forEach((animation) => animation.finish())
 
         // A centred body moves its top while its height glides, its middle stays put
         const centred = cell.dataset.flipCentred !== undefined
@@ -74,17 +96,30 @@ export function glide(root: ParentNode, before: Map<string, DOMRect>, layout?: (
 
         const translate = [`${dx}px ${dy}px`, '0 0']
         const animations: Animation[] = []
+        const order = late.get(cell.dataset.flip!)
+        const timed = order === undefined ? timing : { ...timing, delay: stagger(order), fill: 'backwards' as const }
+        if(order !== undefined) cell.style.zIndex = `${late.size - order + 1}`
 
         // The cell keeps its final size for the grid while its content grows or shrinks inside, so text reflows instead of stretching
         // Only the body travels then, the full size cell far from its spot would stretch the page and add scrollbars
         if(resized){
             const body = bodyOf(cell)
             cell.style.height = `${heights.get(cell)}px`
-            cell.style.zIndex = '1'
+            cell.style.zIndex ||= '1'
             body.dataset.resizing = ''
-            animations.push(body.animate({ translate, width: [`${from.width}px`, `${to.width}px`], height: [`${from.height}px`, `${to.height}px`] }, timing))
+            animations.push(body.animate({ translate, width: [`${from.width}px`, `${to.width}px`], height: [`${from.height}px`, `${to.height}px`] }, timed))
         }
-        else animations.push(cell.animate({ translate }, timing))
+        else animations.push(cell.animate({ translate }, timed))
+
+        // Parts the body carries along get pushed back on the way to where they were, so they travel in a straight line
+        for(const part of cell.querySelectorAll<HTMLElement>('[data-flip-part]')){
+            const key = partKey(part) ?? ''
+            const was = before.get(key)
+            const now = after.get(key)
+            if(!was || !now) continue
+            const shift = `${was.left - from.left - (now.left - to.left)}px ${was.top - from.top - (now.top - to.top)}px`
+            animations.push(part.animate({ translate: [shift, '0 0'] }, timed))
+        }
 
         running.set(cell, animations)
         Promise.all(animations.map((animation) => animation.finished)).then(() => settle(cell), () => {})

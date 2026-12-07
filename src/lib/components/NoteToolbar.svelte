@@ -28,7 +28,8 @@
         creating,
         ontweak,
         onsaved,
-        oncreate
+        oncreate,
+        onarrange
     }: {
         view?: View
         filter: ViewFilter
@@ -40,6 +41,7 @@
         ontweak: (filter: ViewFilter, sort: ViewSort) => void
         onsaved: () => void
         oncreate: () => void
+        onarrange?: () => void          // phones only, the sort popover offers it
     } = $props()
 
     // TWEAKS | what differs from the saved view
@@ -114,7 +116,7 @@
         {@render trigger('Sort', ArrowUpDown, sortTweaked)}
         <Popover.Portal>
             <Popover.Content side="top" sideOffset={12} collisionPadding={12} class="popover z-40 flex w-[min(19rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-card border border-line-strong bg-raised text-ink shadow-2xl">
-                <SortEditor {sort} onchange={(changed) => ontweak(filter, changed)} />
+                <SortEditor {sort} onchange={(changed) => ontweak(filter, changed)} {onarrange} />
                 {@render viewActions()}
             </Popover.Content>
         </Popover.Portal>

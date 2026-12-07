@@ -23,21 +23,32 @@ export class Selection {
         this.#anchor = id
     }
 
+    // A stack goes in or out as a whole, partly picked counts as out
+    toggleGroup(ids: string[]){
+        const pick = !ids.every((id) => this.#ids.has(id))
+        for(const id of ids){
+            if(pick) this.#ids.add(id)
+            else this.#ids.delete(id)
+        }
+        this.#anchor = ids.at(-1) ?? this.#anchor
+    }
+
     add(ids: string[]){
         for(const id of ids) this.#ids.add(id)
     }
 
-    // The stretch from the anchor to this note follows the note: picked when it wasn't, dropped when it was
-    toggleRange(id: string, order: string[]){
-        const from = this.#anchor && this.#ids.size ? order.indexOf(this.#anchor) : -1
-        const to = order.indexOf(id)
-        if(from < 0 || to < 0) return this.toggle(id)
+    // The stretch from the anchor to these notes follows them: picked when they weren't, dropped when they were | a folded stack clicked counts with all its notes
+    toggleRange(ids: string[], order: string[]){
 
-        const pick = !this.#ids.has(id)
-        for(const other of order.slice(Math.min(from, to), Math.max(from, to) + 1)){
+        const from = this.#anchor && this.#ids.size ? order.indexOf(this.#anchor) : -1
+        const spots = ids.map((id) => order.indexOf(id)).filter((spot) => spot >= 0)
+        if(from < 0 || !spots.length) return this.toggleGroup(ids)
+
+        const pick = !ids.every((id) => this.#ids.has(id))
+        for(const other of order.slice(Math.min(from, ...spots), Math.max(from, ...spots) + 1)){
             if(pick) this.#ids.add(other)
             else this.#ids.delete(other)
         }
-        this.#anchor = id
+        this.#anchor = ids.at(-1) ?? this.#anchor
     }
 }

@@ -15,6 +15,7 @@ export const LIMITS = {
     LABEL_NAME: 64,
     AUTO_COLORS: 500,                   // labels in the auto color chart
     VIEW_NAME: 64,
+    STACK_NAME: 64,
     VIEW_ICON: 64,                      // a lucide icon name
     API_KEY_NAME: 64,
     PASSKEY_NAME: 64,
@@ -50,6 +51,8 @@ export const LIMITS = {
     NOTE_LINKED: 100,                   // people who joined through a note link, matches maxSelect of the linked field
     VIEW_LABELS: 200,                   // labels one view includes or excludes
     VIEWS: 50,                          // views per user, the rail has to fit them
+    STACK_NOTES: 100,                   // notes one stack holds, matches maxSelect of its notes field
+    STACKS: 200,                        // stacks per user
     API_KEYS: 20,                       // keys per user
     PASSKEYS: 20,                       // passkeys per user
     INVITES: 20,                        // open invite links per user

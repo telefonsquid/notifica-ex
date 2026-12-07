@@ -30,8 +30,8 @@ export class CardWindow {
     }
 
     // Its real height once it has been on screen, a guess until then
-    height(note: Note) {
-        return this.#heights.get(note.id) ?? estimatedHeight(note)
+    height(id: string, note: Note) {
+        return this.#heights.get(id) ?? estimatedHeight(note)
     }
 
     watch: Attachment<HTMLElement> = (grid) => {
@@ -42,7 +42,7 @@ export class CardWindow {
                 if(!id) continue
 
                 if(isIntersecting) this.#near.add(id)
-                else if(this.#near.delete(id)) this.#heights.set(id, cell.offsetHeight)
+                else if(this.#near.delete(id) && cell.dataset.full === undefined) this.#heights.set(id, cell.offsetHeight)      // A fanned stack's head shares the folded card's id, not its height
             }
         }, { rootMargin: REACH })
 

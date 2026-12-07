@@ -6,6 +6,7 @@
     --theme-canvas: var(--color-charcoal-900);
     --theme-card: var(--color-charcoal-850);
     --theme-raised: var(--color-charcoal-800);
+    --theme-stack: color-mix(in oklab, var(--color-charcoal-950) 70%, var(--theme-canvas));       /* behind a fanned stack */
     --theme-line: color-mix(in oklab, var(--color-platinum-200) 9%, transparent);
     --theme-line-strong: color-mix(in oklab, var(--color-platinum-200) 18%, transparent);
 

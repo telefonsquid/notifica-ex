@@ -21,7 +21,7 @@ export function pack(grid: HTMLElement, anchored = false){
 
     // Count the columns without the old placements | a card left past the last column keeps an extra one alive, squeezed to its narrowest
     const before = new Map(cells.map((cell) => [cell, parseInt(cell.style.gridColumnStart) - 1]))
-    cells.forEach((cell) => Object.assign(cell.style, { gridRow: '', gridColumnStart: '', marginTop: '' }))
+    cells.forEach((cell) => Object.assign(cell.style, { gridRow: '', gridColumnStart: '', gridColumnEnd: '', marginTop: '' }))
     const style = getComputedStyle(grid)
     const columns = style.gridTemplateColumns.split(' ').length
     const gap = Math.round(parseFloat(style.getPropertyValue('--note-row-gap')) || 0)
@@ -35,7 +35,7 @@ export function pack(grid: HTMLElement, anchored = false){
     const floating = cells.filter((cell) => cell.dataset.floating !== undefined)
     const placed = cells.filter((cell) => !floating.includes(cell))
     const heights = withoutLeaving(grid, () => placed.map((cell) => Math.ceil(cell.offsetHeight)))
-    const spans = placed.map((cell) => Math.min(columns, parseInt(getComputedStyle(cell).gridColumnEnd.replace('span', '')) || 1))
+    const spans = placed.map((cell) => cell.dataset.full !== undefined ? columns : Math.min(columns, parseInt(getComputedStyle(cell).gridColumnEnd.replace('span', '')) || 1))      // A full cell crosses every column, like the head of a fanned stack
 
     // Same cards in the same order keep their columns, a card that only changed height would reshuffle all after it
     const layout = `${columns}|${placed.map((cell, index) => `${cell.dataset.flip}:${spans[index]}`).join(',')}`
@@ -44,6 +44,7 @@ export function pack(grid: HTMLElement, anchored = false){
 
     // Every column remembers where it ends | a wide card needs neighbours that are free at once
     const bottoms: number[] = new Array(columns).fill(0)
+    const tops: number[] = []
     placed.forEach((cell, index) => {
         const span = spans[index]
         const kept = before.get(cell) ?? -1
@@ -63,9 +64,17 @@ export function pack(grid: HTMLElement, anchored = false){
         if(open && !roomBelow && top > 0) top += room
 
         cell.style.gridColumnStart = `${column + 1}`
+        if(cell.dataset.full !== undefined) cell.style.gridColumnEnd = `span ${span}`
         cell.style.gridRow = '1'
         cell.style.marginTop = `${top}px`
+        tops[index] = top
         bottoms.fill(top + heights[index] + gap + (open && roomBelow ? room : 0), column, column + span)
+    })
+
+    // BACKDROPS | a fanned stack's tint reaches from its head to its foot
+    placed.forEach((cell, index) => {
+        const end = cell.dataset.spanTo ? placed.findIndex((other) => other.dataset.flip === cell.dataset.spanTo) : -1
+        if(end >= 0) cell.style.setProperty('--span-height', `${tops[end] + heights[end] - tops[index]}px`)
     })
 
     grid.style.minHeight = ''

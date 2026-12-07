@@ -30,6 +30,7 @@ describe('pb_schema.json and the zod limits', () => {
         ['occurrences', 'timezone', LIMITS.TIMEZONE],
         ['views', 'name', LIMITS.VIEW_NAME],
         ['views', 'icon', LIMITS.VIEW_ICON],
+        ['stacks', 'name', LIMITS.STACK_NAME],
         ['passkeys', 'name', LIMITS.PASSKEY_NAME],
         ['passkeys', 'credential', LIMITS.PASSKEY_CREDENTIAL],
         ['passkeys', 'publicKey', LIMITS.PASSKEY_PUBLIC_KEY],
@@ -50,6 +51,10 @@ describe('pb_schema.json and the zod limits', () => {
         ['shared', LIMITS.NOTE_SHARES],
     ])('notes.%s takes as many as zod', (name, most) => {
         expect(field('notes', name).maxSelect).toBe(most)
+    })
+
+    test('stacks.notes takes as many as zod', () => {
+        expect(field('stacks', 'notes').maxSelect).toBe(LIMITS.STACK_NOTES)
     })
 
     test.each(['images', 'attachments'])('notes.%s takes the largest file an admin may allow', (name) => {

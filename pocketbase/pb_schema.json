@@ -2190,5 +2190,95 @@
             "CREATE INDEX `idx_contacts_person` ON `contacts` (`person`)"
         ],
         "system": false
+    },
+    {
+        "id": "pbc_2800000001",
+        "listRule": "owner = @request.auth.id",
+        "viewRule": "owner = @request.auth.id",
+        "createRule": null,
+        "updateRule": null,
+        "deleteRule": null,
+        "name": "stacks",
+        "type": "base",
+        "fields": [
+            {
+                "hidden": false,
+                "presentable": false,
+                "system": true,
+                "autogeneratePattern": "[a-z0-9]{15}",
+                "id": "text3208210256",
+                "max": 15,
+                "min": 15,
+                "name": "id",
+                "pattern": "^[a-z0-9]+$",
+                "primaryKey": true,
+                "required": true,
+                "type": "text"
+            },
+            {
+                "hidden": false,
+                "presentable": false,
+                "system": false,
+                "cascadeDelete": true,
+                "collectionId": "_pb_users_auth_",
+                "id": "relation2800000002",
+                "maxSelect": 1,
+                "minSelect": 0,
+                "name": "owner",
+                "required": true,
+                "type": "relation"
+            },
+            {
+                "hidden": false,
+                "presentable": false,
+                "system": false,
+                "autogeneratePattern": "",
+                "id": "text2800000003",
+                "max": 64,
+                "min": 0,
+                "name": "name",
+                "pattern": "",
+                "primaryKey": false,
+                "required": false,
+                "type": "text"
+            },
+            {
+                "hidden": false,
+                "presentable": false,
+                "system": false,
+                "cascadeDelete": false,
+                "collectionId": "pbc_1871542719",
+                "id": "relation2800000004",
+                "maxSelect": 100,
+                "minSelect": 0,
+                "name": "notes",
+                "required": false,
+                "type": "relation"
+            },
+            {
+                "hidden": false,
+                "presentable": false,
+                "system": false,
+                "id": "autodate2800000005",
+                "name": "created",
+                "onCreate": true,
+                "onUpdate": false,
+                "type": "autodate"
+            },
+            {
+                "hidden": false,
+                "presentable": false,
+                "system": false,
+                "id": "autodate2800000006",
+                "name": "updated",
+                "onCreate": true,
+                "onUpdate": true,
+                "type": "autodate"
+            }
+        ],
+        "indexes": [
+            "CREATE INDEX `idx_stacks_owner` ON `stacks` (`owner`)"
+        ],
+        "system": false
     }
 ]

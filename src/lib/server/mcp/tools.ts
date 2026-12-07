@@ -15,6 +15,7 @@ import { fetchRemoteImage } from '#lib/server/remote_image.ts';
 import { deleteOne, getAllOwned, getOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
 import { ruleFields } from '#lib/server/reminder_rules.ts';
 import { unwrap } from '#lib/server/result.ts';
+import { placeBeside } from '#lib/server/stacks.ts';
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 
@@ -176,7 +177,7 @@ const setTask = tool({
 const duplicateNote = tool({
     name: 'duplicate_note',
     title: 'Copy a note',
-    description: 'Makes a copy of a note with its text, labels and files. Reminders and sharing stay behind. The copy belongs to the user.',
+    description: 'Makes a copy of a note with its text, labels and files. Reminders and sharing stay behind. The copy belongs to the user and joins the original\'s stack right behind it.',
     readOnly: false,
     input: z.object({ id: idSchema }),
     run: async ({ id }, user) => {
@@ -184,6 +185,7 @@ const duplicateNote = tool({
         const content = contentOf(stored)
         const labels = await ownLabels(user.id, content.labels)
         const copy = await duplicateWithFiles(stored, { ...content, labels, owner: user.id, sealed: stored.sealed })
+        await placeBeside(user.id, id, copy.id)
         return summaryOf(copy, await labelsOf(user.id), user)
     }
 })
@@ -282,6 +284,25 @@ const deleteLabel = tool({
 
         unwrap(await deleteOne('labels', found.id), 'Could not delete the label.')
         return { removed: found.name }
+    }
+})
+
+
+
+// STACKS =====================================================================================================
+const listStacks = tool({
+    name: 'list_stacks',
+    title: 'List stacks',
+    description: 'The user\'s stacks, notes they piled together into one card of the grid. Each lists its notes in the stack\'s order, the first is the one on top. Notes the user can no longer see are left out, a stack down to one note is no stack.',
+    readOnly: true,
+    input: z.object({}),
+    run: async (_, user) => {
+        const [stacks, notes] = await Promise.all([getAllOwned('stacks', user.id, { sort: 'created' }), notesOf(user)])
+        const titles = new Map(notes.map((note) => [note.id, note.title]))
+        return unwrap(stacks, 'Could not load stacks.').flatMap((stack) => {
+            const members = stack.notes.filter((id) => titles.has(id))
+            return members.length < 2 ? [] : [{ id: stack.id, name: stack.name || null, notes: members.map((id) => ({ id, title: titles.get(id) })) }]
+        })
     }
 })
 
@@ -394,7 +415,7 @@ const deleteReminder = tool({
     }
 })
 
-export const TOOLS: Tool[] = [searchNotes, getNote, createNote, updateNote, setTask, duplicateNote, addNoteImage, removeNoteFileTool, listLabels, createLabel, updateLabel, deleteLabel, listReminders, createReminder, updateReminder, getReminderHistory, checkOffReminder, setOccurrenceDone, deleteReminder]
+export const TOOLS: Tool[] = [searchNotes, getNote, createNote, updateNote, setTask, duplicateNote, addNoteImage, removeNoteFileTool, listLabels, createLabel, updateLabel, deleteLabel, listStacks, listReminders, createReminder, updateReminder, getReminderHistory, checkOffReminder, setOccurrenceDone, deleteReminder]
 
 
 
