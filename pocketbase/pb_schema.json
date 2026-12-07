@@ -227,6 +227,16 @@
             },
             {
                 "hidden": false,
+                "id": "json2612070001",
+                "maxSize": 2000,
+                "name": "selectionBar",
+                "presentable": false,
+                "required": false,
+                "system": false,
+                "type": "json"
+            },
+            {
+                "hidden": false,
                 "presentable": false,
                 "system": false,
                 "id": "select2611130002",

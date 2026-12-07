@@ -73,6 +73,7 @@ export type User = RecordModel & z.infer<typeof userInputSchema> & {
     noteLock?: NoteLock | null;
     noteColor?: NoteColor;      // New notes start with it
     checkedLast?: boolean;      // Checked items move to the end of their list
+    selectionBar?: string[] | null;     // Actions the selection bar shows, null for the default set
 }
 
 // NOTE LOCK | the key of locked notes, itself locked by the account password

@@ -16,7 +16,7 @@
         class: className = '',
         children
     }: {
-        value: NoteColor
+        value: NoteColor | null                 // null while several notes differ
         onpick: (color: NoteColor) => void
         label: string                           // what gets colored, for screen readers
         labels?: Label[]                        // the note's labels, their colors join Default as quick picks
@@ -24,6 +24,8 @@
         class?: string
         children?: Snippet                      // a trigger of its own, it shows the color and name itself
     } = $props()
+
+    let named = $derived(value === null ? label : `${label}: ${colorName(value)}`)
 
     // One swatch per color, the first label of each color names it
     let fromLabels = $derived(labels.filter((item, index) => item.color && labels.findIndex((other) => other.color === item.color) === index))
@@ -50,14 +52,14 @@
 <!-- A note shows its color already, its trigger is a rainbow that says colors live here | elsewhere the color itself is what counts -->
 <Popover.Root>
     {#if children}
-        <Popover.Trigger class={className} aria-label={`${label}: ${colorName(value)}`}>
+        <Popover.Trigger class={className} aria-label={named}>
             {@render children()}
         </Popover.Trigger>
     {:else}
         <Popover.Trigger
             class={['swatch-ring size-7 shrink-0 rounded-full', rainbow && 'rainbow', className]}
-            aria-label={`${label}: ${colorName(value)}`}
-            {@attach tip(`${label}: ${colorName(value)}`)}
+            aria-label={named}
+            {@attach tip(named)}
         >
             {#if !rainbow}
                 <span class={['swatch note-surface block size-full rounded-full border border-line-strong', !value && 'default']} data-note={value || undefined}></span>
