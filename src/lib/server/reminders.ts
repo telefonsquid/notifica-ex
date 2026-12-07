@@ -1,6 +1,7 @@
 import { isDue, movedOn, parseTimestamp } from '#lib/reminders/reminders.ts';
 import type { Note } from '#lib/schemas/notes.ts';
 import type { Reminder } from '#lib/schemas/reminders.ts';
+import type { Stack } from '#lib/schemas/stacks.ts';
 import type { User } from '#lib/schemas/users.ts';
 import { deliver } from '#lib/server/delivery.ts';
 import { canSee } from '#lib/server/note_access.ts';
@@ -29,6 +30,21 @@ async function getReminderNow(id: string) {
         const found = await pb.collection('reminders').getList<Reminder>(1, 1, { filter: pb.filter('id = {:id}', { id }), expand: 'note,owner', skipTotal: true })
         return found.items[0] ?? null
     })
+}
+
+// A note that goes off heads every stack it sits in, whoever's stack it is
+async function liftInStacks(note: string) {
+
+    const stacks = await run((pb) => pb.collection('stacks').getFullList<Stack>({ filter: pb.filter('notes.id ?= {:note}', { note }) }))
+    if(!stacks.success) return [stacks.error]
+
+    const failed: string[] = []
+    for(const stack of stacks.data){
+        if(stack.notes[0] === note) continue
+        const lifted = await updateOnePartial('stacks', stack.id, { notes: [note, ...stack.notes.filter((id) => id !== note)] })
+        if(!lifted.success) failed.push(lifted.error)
+    }
+    return failed
 }
 
 // Sends every reminder that is due and moves it on to its next time | runs every minute from the pocketbase cron
@@ -82,6 +98,9 @@ async function dispatch(at: Date) {
                 failed.push(`${id}: ${logged.error}`)
                 if(late < RETRY_WINDOW) continue
             }
+
+            // STACKS | the note comes to the top, where its reminder shows
+            failed.push(...(await liftInStacks(note.id)).map((error) => `${id}: ${error}`))
 
             // DELIVER | no way to reach the owner still moves on, so it does not pile up
             const results = await deliver(owner, pushFor(note, reminder.task, logged.data))

@@ -2,15 +2,17 @@
     import Glider from '#lib/ui/Glider.svelte';
     import Switch from '#lib/ui/Switch.svelte';
     import type { ViewSort } from '#lib/schemas/views.ts';
-    import { BellRing, CalendarPlus, CaseSensitive, GripVertical, PencilLine, Pin } from '@lucide/svelte';
+    import { BellRing, CalendarPlus, CaseSensitive, GripVertical, Move, PencilLine, Pin } from '@lucide/svelte';
 
     // PROPS | every change hands back a fresh copy, the owner decides when to save
     let {
         sort,
-        onchange
+        onchange,
+        onarrange
     }: {
         sort: ViewSort
         onchange: (sort: ViewSort) => void
+        onarrange?: () => void          // lets a finger move the cards, phones only
     } = $props()
 
     function update(patch: Partial<ViewSort>){ onchange({ ...sort, ...patch }) }
@@ -40,6 +42,13 @@
             </button>
         {/each}
     </div>
+
+    <!-- ARRANGE | phones move cards only in this mode, it switches to your order -->
+    {#if onarrange}
+        <button type="button" class="arrange flex h-10 items-center justify-center gap-2 rounded-control border border-line text-sm text-ink-muted" onclick={onarrange}>
+            <Move class="size-4" />Arrange
+        </button>
+    {/if}
 
     <!-- DIRECTION AND PINS -->
     <div class="grid gap-3 border-t border-line pt-4">
@@ -87,4 +96,10 @@
     .list button:hover { color: var(--theme-ink); }
     .list button > :global(svg) { color: var(--theme-ink-faint); transition: color var(--duration-fast) var(--ease-out); }
     .list button.on, .list button.on > :global(svg) { color: var(--theme-accent); }
+
+    .arrange {
+        transition: color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+    }
+
+    .arrange:hover { color: var(--theme-ink); border-color: var(--theme-line-strong); }
 </style>

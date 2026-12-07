@@ -18,7 +18,7 @@ const TOOLBAR_ROOM = 80     // Floating notes centre in the screen above the too
 
 // Where a floating note sits, in the coordinates of its cell | a new note's cell sits on the grid's corner
 // On phones y is the visible screen's top and the note hangs from it, elsewhere y is the note's centre
-type Afloat = { ghost: number, x: number, y: number, width: number, top: boolean, room: number }
+export type Afloat = { ghost: number, x: number, y: number, width: number, top: boolean, room: number }
 
 function afloatAt(rect: DOMRect, grid: HTMLElement, top: boolean, ghost = rect.height): Afloat {
 

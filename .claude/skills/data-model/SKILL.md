@@ -17,6 +17,7 @@ Schema lives in `pocketbase/pb_schema.json`. `#lib/schemas/` holds zod for what 
 | `reminders` | note, owner, at, repeat, weekdays, until, every, timezone, task, next, open, openSince (oldest open time, a closed card counts from it) | owner, so a collaborator's reminders stay private |
 | `occurrences` | owner, note, reminder, at, rule, timezone, task, done, comment | owner, the reminder history |
 | `views` | owner, name, icon (lucide name, text), position, filter (json), sort (json) | owner |
+| `stacks` | owner, name (empty shows as Stack), notes (relation, max 100, no cascade, so a deleted note just drops out, ordered, the first is the head) | owner, see Stacks |
 | `api_keys` | owner, name, prefix (first 10 chars, shown in the list), hash (sha256 of the key, unique), scope (read or write), expires, lastUsed (written at most once a minute) | superuser only, the key itself is never stored |
 | `invites` | owner, hash (sha256 of the link token, unique), expires (a week) | superuser only, the link is shown once |
 | `contacts` | owner, person (one row each way, unique pair) | superuser only |
@@ -44,6 +45,14 @@ Colours are stored as names from `NOTE_COLORS`, see the `theming` skill.
 - Leaving, or being taken off a note, deletes that person's reminders on it (`deleteRemindersOn`), and dispatch drops any reminder whose owner lost the note. Their history stays.
 - **Note link** (`#lib/server/note_links.ts`, `links.remote.ts`): one per note, owner only, view or edit, New link swaps the token. `/n/[token]` shows guests title, text and files, a write link lets them edit title and body (`saveLinkedNote`, 409 once `updated` moved), files load through `/n/[token]/images|attachments/[name]`. A signed in visitor joins `linked` and lands on the note. Joined people count as collaborators with the link's mode: `canSee()` and `canEdit()` in `note_access.ts`, every write goes through `requireEditableNote`. Turning the link off empties `linked`. Added by migration `0.4.6-note-links` (`addFields`, then `syncRules` for the new rules). States: [Note link](../../../docs/state-machines.md#note-link).
 - UI: `owned = note.owner === me` decides which actions show.
+
+## Stacks
+
+- A stack is private to whoever made it, like a view: anyone can stack any note they see, shared ones included, the others never learn of it. The notes schema stays untouched.
+- `stacks.remote.ts`: `stackNotes` makes a stack (two notes at least) or adds to one (`into`), pulling the notes out of any other stack of yours. `reorderStack` stores a new order (the first note is the head, notes the browser didn't send keep their place at the end), `unstackNotes` takes notes out, `dissolveStack` drops the stack, a stack left with fewer than two notes is deleted on the server (`keepOnly()` in `#lib/server/stacks.ts`). `restoreStack` is the Undo of an unstack: it puts back name and order, under a new id if the old record is gone, notes deleted meanwhile stay out. At most `LIMITS.STACKS` stacks per person.
+- Deleting a note prunes stacks left with fewer than two (`pruneStacks()`), leaving a shared one drops it from your own stacks (`dropFromStacks()`), both in `removeFor()`. A duplicate goes in right after its original (`placeBeside()`), in the remote function and the MCP tool alike. MCP lists stacks through `list_stacks`, read only.
+- The browser reads them through `indexStacks()` (`#lib/grid/stacks.ts`): only notes it can see count, a stack down to one of them is shown as a loose note, a note listed twice stays in the first stack.
+- Added by migration `0.5.0-stacks`. States: [Stack fan](../../../docs/state-machines.md#stack-fan).
 
 ## Locked notes
 
@@ -94,6 +103,6 @@ Sort `manual` is the default. `position` stays 0 until a note is dragged, `posit
 ## Schema changes
 
 - Edit `pb_schema.json`, then `POST /api/migration` with `SERVER_AUTH_SECRET`. A fresh install and dev import the whole schema (dev also drops fields it no longer lists) and record every migration as done.
-- An existing install only runs what `MIGRATIONS` in `#lib/server/migrations.ts` lists and hasn't recorded yet, oldest first, each named by the release that brings it. Every schema change that ships needs an entry there, i.e. `addCollections('api_keys')` for 0.3.0. New choices for a select field go through `syncSelect()`, which merges the values from `pb_schema.json` into the live field (0.4.0-colors). A renamed choice also rewrites the stored values (0.4.0-patterns). Plain and the flags came as 0.4.0-flags, the asexual flag as 0.4.0-asexual-flag, passkeys as 0.4.6-passkeys. Never edit an entry that already went out, add a new one.
+- An existing install only runs what `MIGRATIONS` in `#lib/server/migrations.ts` lists and hasn't recorded yet, oldest first, each named by the release that brings it. Every schema change that ships needs an entry there, i.e. `addCollections('api_keys')` for 0.3.0. New choices for a select field go through `syncSelect()`, which merges the values from `pb_schema.json` into the live field (0.4.0-colors). A renamed choice also rewrites the stored values (0.4.0-patterns). Plain and the flags came as 0.4.0-flags, the asexual flag as 0.4.0-asexual-flag, passkeys as 0.4.6-passkeys, stacks as 0.5.0-stacks. Never edit an entry that already went out, add a new one.
 - A new field touches `pb_schema.json`, `#lib/schemas/`, the queries that write it, and any remote function schema that accepts it.
 - PocketBase refuses to change a field's type. Give the field a new id in `pb_schema.json` and add a dev one off in `bootstrap.ts` that reads the values, drops the old field, adds the new one and refills them. Delete it once every dev database ran it.

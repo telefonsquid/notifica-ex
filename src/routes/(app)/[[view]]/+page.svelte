@@ -4,9 +4,12 @@
     import { page } from '$app/state'
     import { CARD_WINDOW_FROM, CARDS_ALWAYS_SHOWN, CardWindow } from '#lib/grid/card_window.svelte.ts'
     import NoteView from '#lib/components/Note.svelte'
+    import NoteCell from '#lib/components/NoteCell.svelte'
     import NoteMenu from '#lib/components/NoteMenu.svelte'
     import NotesEmpty from '#lib/components/NotesEmpty.svelte'
     import NoteToolbar from '#lib/components/NoteToolbar.svelte'
+    import StackCard from '#lib/components/StackCard.svelte'
+    import StackHead from '#lib/components/StackHead.svelte'
     import { masonry } from '#lib/grid/masonry.ts'
     import { rise } from '#lib/motion.ts';
     import { NoteDrag } from '#lib/grid/note_drag.ts';
@@ -24,6 +27,9 @@
     import { onCollectionChange } from '#lib/realtime.ts'
     import { Selection } from '#lib/grid/selection.svelte.ts'
     import type { Note } from '#lib/schemas/notes.ts';
+    import { StackFan } from '#lib/grid/stack_fan.svelte.ts';
+    import { stackInto } from '#lib/grid/stack_actions.ts';
+    import { arrange, indexStacks, notesIn, shownIn, type GridEntry } from '#lib/grid/stacks.ts';
     import type { ViewFilter, ViewSort } from '#lib/schemas/views.ts';
     import { autoColorOrder } from '#lib/auto_colors.ts';
     import { groupReminders } from '#lib/reminders/reminders.ts';
@@ -33,17 +39,20 @@
     import RescheduleDialog from '#lib/components/RescheduleDialog.svelte'
     import { NEW_CELL } from '#lib/grid/relayout.ts';
     import { tip } from '#lib/tooltip.svelte.ts'
-    import { CheckCheck, X } from '@lucide/svelte'
+    import { Check, CheckCheck, X } from '@lucide/svelte'
+    import RisoIcon from '#lib/ui/RisoIcon.svelte'
     import { ContextMenu } from 'bits-ui'
     import { onMount, untrack } from 'svelte'
+    import { MediaQuery } from 'svelte/reactivity'
     import { getLabels } from '#api/labels.remote.ts'
     import { getNotes } from '#api/notes.remote.ts'
     import { getReminders } from '#api/reminders.remote.ts'
+    import { getStacks } from '#api/stacks.remote.ts'
     import { getPeople } from '#api/users.remote.ts'
     import { getViews } from '#api/views.remote.ts';
 
     // DATA | saves and realtime events merge single notes into the list, the rest refresh
-    let [stored, labels, reminders, views, people] = $derived(await Promise.all([getNotes(), getLabels(), getReminders(), getViews(), getPeople()]))
+    let [stored, labels, reminders, views, people, stackList] = $derived(await Promise.all([getNotes(), getLabels(), getReminders(), getViews(), getPeople(), getStacks()]))
     let notes = $derived(reveal(hiddenNotes.size ? stored.filter((note) => !hiddenNotes.has(note.id)) : stored))      // Locked notes with their text once unlocked
     let me: string = $derived(page.data.user.id)
 
@@ -52,6 +61,7 @@
     $effect(() => onCollectionChange<Note>('notes', keepEvents, shown))
     $effect(() => onCollectionChange('labels', () => getLabels().refresh()))
     $effect(() => onCollectionChange('reminders', () => getReminders().refresh()));
+    $effect(() => onCollectionChange('stacks', () => getStacks().refresh()));
 
     // Own saves echo back through realtime, a second copy of every note would be wasted
     function shown({ action, record }: { action: string; record: Note }): boolean {
@@ -68,6 +78,8 @@
 
     afterNavigate(({ type }) => {
         draft = null
+        fan.reset()
+        arranging = false
         selected.clear()
         if (type === 'enter') return
         opening.shut()
@@ -83,26 +95,70 @@
 
     // EDITING | one card at a time opens, the grid holds its order meanwhile
     const grid = new NoteGrid()
-    const opening = new NoteOpening(grid, () => visible.map((note) => note.id))
+    const opening = new NoteOpening(grid, () => visible.map((entry) => entry.id))
     const { enter, retreat } = opening      // Transition directives take plain names
     const { leave } = grid
     let editing = $derived(opening.current);
 
+    // A note opened from elsewhere first fans its stack out, its card has to be in the grid
+    function openNote(note: Note, focus?: string) {
+        fan.reveal(note.id)
+        opening.edit(note, focus)
+    }
+
+    // A new note made while a stack is fanned out goes into it
+    function created(id: string) {
+        opening.created(id)
+        const stack = fan.current && stacks.stacks.find((one) => one.id === fan.current)
+        if (stack) stackInto([{ id } as Note], stack, stacks)
+    }
+
+    // STACKS | notes stacked together share one cell, a click fans them out in the grid
+    let stacks = $derived(indexStacks(notes, stackList))
+    const fan = new StackFan(grid, {
+        stacks: () => stacks,
+        editing: () => editing,
+        busy: () => !!editing || selection.length > 0,
+        swallow: (event) => drag.swallow(event),
+        join
+    })
+
+    // ADD TO STACK | a loose note clicked while the fanned stack takes new ones
+    function join(id: string) {
+        const note = notes.find((one) => one.id === id)
+        const stack = stacks.stacks.find((one) => one.id === fan.current)
+        if (note && stack) stackInto([note], stack, stacks)
+    }
+
     // The open note stays even once it stops matching, a new one keeps its blank card up front
-    let visible = $derived.by(() => {
+    let visible: GridEntry[] = $derived.by(() => {
         if (!view) return []
         const context = { reminders: remindersByNote, now: new Date(), autoColors: autoColorOrder(labels) }
         const words = wordsOf(search)
-        const shown = notes.filter((note) => {
+        const matches = (note: Note) => {
             if (note.id === editing?.id) return !editing.fresh
             if (!matchesView(note, filter, context)) return false
             const text = words.length ? noteText(note) : ''
             return words.every((word) => text.includes(word))
-        })
-        return grid.ordered(sortNotes(shown, sort, remindersByNote))
+        }
+        return grid.ordered(arrange(notes, stacks, { matches, sort: (list) => sortNotes(list, sort, remindersByNote), fanned: fan.current }))
     });
 
+    fan.followSearch(() => search, () => visible)
+
+    // The notes in grid order, a folded stack gives all of its own
+    let order = $derived(visible.flatMap((entry) => notesIn(entry).map((note) => note.id)))
+
+    // The notes the view shows, which decide toggles like Archive for the notes of a folded stack
+    let showing = $derived(new Set(visible.flatMap(shownIn).map((note) => note.id)))
+
+    // Where the fanned notes start, they rise one after another from there
+    let fanStart = $derived(visible.findIndex((entry) => entry.kind === 'head'))
+
     grid.follow(() => [visible, editing?.id, editing?.key, !!noteEditor.component]);
+
+    // Cards coming out of a stack glide from it, the rest rise
+    const appear = (node: Element, args: { id: string, index: number }) => grid.emerges(args.id) ? {} : enter(node, args)
 
     // LONG LISTS | cards far off screen wait as empty boxes
     const cards = new CardWindow()
@@ -133,7 +189,7 @@
         const note = untrack(() => notes.find((item) => item.id === id))
         goto(resolve('/(app)/[[view]]', { view: page.params.view }), { shallow: true, replace: true }).then(() => {
             if (occurrence) rescheduling = { occurrence, title: note?.title || 'Reschedule' }
-            else if (note) opening.edit(note)
+            else if (note) openNote(note)
         })
     });
 
@@ -145,15 +201,19 @@
 
     // SELECTION | a card click toggles while anything is selected, notes that vanished drop out on their own
     const selected = new Selection()
-    let selection = $derived(notes.filter((note) => selected.has(note.id)));
+    let selection = $derived.by(() => {
+        const rank = new Map(order.map((id, index) => [id, index]))
+        return notes.filter((note) => selected.has(note.id)).toSorted((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity))      // Grid order, a new stack's head is the first card
+    });
 
-    // Ctrl picks a single note, shift a range | an open card keeps its clicks
-    function modifiedClick(event: MouseEvent, id: string) {
-        if (editing?.id === id || (!event.shiftKey && !event.ctrlKey && !event.metaKey)) return
+    // Ctrl picks a single note, shift a range, a stack goes as a whole | an open card keeps its clicks
+    function modifiedClick(event: MouseEvent, entry: GridEntry) {
+        const ids = notesIn(entry).map((note) => note.id)
+        if (!ids.length || editing?.id === entry.id || (!event.shiftKey && !event.ctrlKey && !event.metaKey)) return
         event.stopPropagation()
         event.preventDefault()
-        if (event.shiftKey) selected.toggleRange(id, visible.map((note) => note.id))
-        else selected.toggle(id)
+        if (event.shiftKey) selected.toggleRange(ids, order)
+        else selected.toggleGroup(ids)
     }
 
     // A shift press would otherwise mark the text between two cards
@@ -167,12 +227,13 @@
     }
 
     // A right click on a selected card acts on the whole selection
-    function targetsOf(note: Note): Note[] {
-        return selected.has(note.id) ? selection : [note]
+    function targetsOf(entry: GridEntry): Note[] {
+        const own = notesIn(entry)
+        return own.every((note) => selected.has(note.id)) ? selection : own
     }
 
     function selectAll() {
-        selected.add(visible.map((note) => note.id))
+        selected.add(order)
     }
 
     function removeSelection() {
@@ -182,9 +243,21 @@
 
     function onKey(event: KeyboardEvent) {
         const menu = event.defaultPrevented || menuOpen(); // Escape closes the menu first, the selection stays
-        if (event.key === 'Escape' && selection.length && !editing && !menu) {
+        if (event.key === 'Escape' && arranging && !menu) {
+            event.preventDefault()
+            arranging = false
+        }
+        else if (event.key === 'Escape' && selection.length && !editing && !menu) {
             event.preventDefault()
             selected.clear()
+        }
+        else if (event.key === 'Escape' && fan.adding && !editing && !menu && !dialogOpen()) {
+            event.preventDefault()
+            fan.adding = false
+        }
+        else if (event.key === 'Escape' && fan.current && !editing && !menu && !dialogOpen()) {
+            event.preventDefault()
+            fan.fold()
         }
         else if (event.key === 'Delete' && selection.length && !editing && !menu && !typing(event)) removeSelection()
         else if (event.key.toLowerCase() === 'a' && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && visible.length && !editing && !menu && !typing(event) && !dialogOpen()) {
@@ -199,20 +272,50 @@
 
     // DRAG
     const drag = new NoteDrag(grid, {
-        notes: () => notes,
         visible: () => visible,
+        stacks: () => stacks,
         sort: () => sort,
         me: () => me,
         editing: () => !!editing,
-        selecting: () => selection.length > 0
+        selecting: () => selection.length > 0,
+        arranging: () => arranging,
+        fanned: () => fan.current
     })
+
+    onMount(() => {
+        addEventListener('touchmove', drag.holdPage, { passive: false })
+        return () => removeEventListener('touchmove', drag.holdPage)
+    })
+
+    // ARRANGING | fingers can't drag like a mouse, so phones move cards in a mode of their own where cards wiggle and take no clicks
+    const touch = new MediaQuery('(hover: none)')
+    let arranging = $state(false)
+    let arrangeable = $derived(touch.current && !editing && !selection.length && (!!fan.current || sort.by === 'manual'))
+
+    $effect(() => {
+        if (!arrangeable) untrack(() => arranging = false)
+    })
+
+    // The sort popover switches to your order first, a fanned stack keeps its own in any sort
+    function startArranging() {
+        if (!fan.current && sort.by !== 'manual') draft = { filter, sort: { ...sort, by: 'manual' } }
+        arranging = true
+    }
+
+    // Links, task boxes and the card itself stay still
+    function holdClick(event: MouseEvent) {
+        if (!arranging) return false
+        event.stopPropagation()
+        event.preventDefault()
+        return true
+    }
 </script>
 
 <svelte:head>
     <title>{view?.name ?? 'Notes'} · Notifica Ex</title>
 </svelte:head>
 
-<svelte:window onkeydown={onKey} onpointermove={drag.move} onpointerup={drag.drop} onpointercancel={drag.drop} />
+<svelte:window onkeydown={onKey} onclickcapture={fan.foldOutside} onpointermove={drag.move} onpointerup={drag.drop} onpointercancel={drag.drop} />
 
 <!-- Centered as a whole while few notes are around, the page scrolls once they fill the screen -->
 <div class="my-auto flex flex-col pb-[calc(var(--layout-bottom-clear)+1rem)] sm:pb-20">
@@ -220,24 +323,12 @@
 <!-- NOTES | the open card counts twice, it spans two columns where they fit -->
 {#if visible.length || editing?.fresh}
     <div class="@container">
-        <div bind:this={grid.element} class="note-grid relative items-start" data-selecting={selection.length > 0 || undefined} {@attach masonry} {@attach windowed && cards.watch} style:--notes={visible.length + (editing ? 1 : 0) + (editing?.fresh ? 1 : 0)}>
+        <div bind:this={grid.element} class="note-grid relative items-start" data-selecting={selection.length > 0 || undefined} data-arranging={arranging || undefined} data-fanned={fan.current ? '' : undefined} data-adding={fan.adding || undefined} {@attach masonry} {@attach windowed && cards.watch} style:--notes={visible.length + (editing ? 1 : 0) + (editing?.fresh ? 1 : 0)}>
+
+            <!-- NEW NOTE | a floating one takes no spot in the grid, its cell waits on the grid's corner -->
             {#if editing?.fresh}
-                {@const afloat = editing.afloat}
                 {#key editing.key}
-                    <!-- A floating new note takes no spot in the grid, its cell waits on the grid's corner -->
-                    <div
-                        class={['note-cell fresh', !afloat && 'wide', afloat && 'afloat', afloat?.top && 'hanging', afloat && opening.closing && 'closing']}
-                        data-flip={editing.id ?? NEW_CELL}
-                        data-flip-centred={afloat && !afloat.top ? '' : undefined}
-                        data-floating={afloat ? '' : undefined}
-                        style:--float-x={afloat && `${afloat.x}px`}
-                        style:--float-y={afloat && `${afloat.y}px`}
-                        style:--float-width={afloat && `${afloat.width}px`}
-                        style:--float-room={afloat && `${afloat.room}px`}
-                        out:retreat|global
-                        {@attach afloat ? opening.float : null}
-                    >
-                        <div class="frame @container/note" {@attach afloat && opening.resizes ? opening.sizer : null}>
+                    <NoteCell id={editing.id ?? NEW_CELL} {opening} open fresh outro={retreat}>
                         <NoteView
                             bind:this={opening.freshNote}
                             note={null}
@@ -249,42 +340,60 @@
                             {me}
                             {people}
                             reminders={(editing.id && remindersByNote.get(editing.id)) || []}
-                            oncreate={opening.created}
+                            oncreate={created}
                             onclose={opening.close}
                         />
-                        </div>
-                    </div>
+                    </NoteCell>
                 {/key}
             {/if}
-            {#each visible as note, index (note.id)}
-                {@const open = editing?.id === note.id}
-                {@const afloat = open ? editing?.afloat : null}
-                {@const landing = !open && opening.landing?.id === note.id ? opening.landing : null}
-                <!-- A finger opens the menu with a long press, selecting goes through it | the open note keeps the trigger but turns it off -->
-                <!-- A floating note keeps its cell as a ghost, the frame inside carries the note to the centre -->
-                <!-- svelte-ignore a11y_no_static_element_interactions -->
-                <div
-                    class={['note-cell', open && !afloat && 'wide', afloat && 'afloat', afloat?.top && 'hanging', afloat && opening.closing && 'closing', landing && 'landing']}
-                    data-flip={note.id}
-                    data-flip-centred={afloat && !afloat.top ? '' : undefined}
-                    style:--ghost={afloat && `${afloat.ghost}px`}
-                    style:--landing={landing && `var(--duration-${landing.speed})`}
-                    style:--float-x={afloat && `${afloat.x}px`}
-                    style:--float-y={afloat && `${afloat.y}px`}
-                    style:--float-width={afloat && `${afloat.width}px`}
-                    style:--float-room={afloat && `${afloat.room}px`}
-                    in:enter={{ id: note.id, index }}
-                    out:leave={note.id}
-                    onpointerdown={(event) => drag.grab(event, note.id)}
-                    onclickcapture={(event) => drag.swallow(event) || modifiedClick(event, note.id)}
-                    onmousedown={(event) => holdTextSelection(event, note.id)}
+
+            {#each visible as entry, index (entry.id)}
+                {@const note = entry.note}
+                {@const open = editing?.id === entry.id}
+                {@const fannedPart = entry.kind !== 'stack' ? entry.stack?.id : undefined}
+                {@const group = notesIn(entry).map((member) => member.id)}
+                {@const picked = group.length > 0 && group.every((id) => selected.has(id))}
+                <NoteCell
+                    id={entry.id}
+                    {opening}
+                    {open}
+                    faded={entry.kind === 'note' && entry.faded}
+                    stack={fannedPart}
+                    full={entry.kind === 'head' || entry.kind === 'foot'}
+                    spanTo={entry.kind === 'head' ? `${entry.id}-end` : undefined}
+                    from={entry.kind === 'stack' ? entry.note.id : undefined}
+                    fixed={arranging && !drag.canMove(entry.id)}
+                    intro={appear}
+                    introArgs={{ id: entry.id, index: fannedPart && fanStart >= 0 ? index - fanStart : index }}
+                    outro={leave}
+                    onpointerdown={(event) => drag.grab(event, entry.id)}
+                    onclickcapture={(event) => drag.swallow(event) || holdClick(event) || modifiedClick(event, entry)}
+                    onmousedown={(event) => holdTextSelection(event, entry.id)}
                     ondragstart={stopNativeDrag}
-                    {@attach afloat ? opening.float : null}
                 >
-                    <div class="frame @container/note" {@attach afloat && opening.resizes ? opening.sizer : null}>
-                    {#if !windowed || open || index < CARDS_ALWAYS_SHOWN || cards.shows(note.id)}
+                    {#if entry.kind === 'head'}
+                        <StackHead stack={entry.stack} adding={fan.adding} onadd={() => (fan.adding = !fan.adding)} onfold={fan.fold} />
+                    {:else if entry.kind === 'foot'}
+                        <div class="stack-foot" data-flip-body></div>
+                    {:else if !windowed || open || index < CARDS_ALWAYS_SHOWN || cards.shows(entry.id)}
+                    <!-- A finger opens the menu with a long press | the open note keeps the trigger but turns it off -->
                     <ContextMenu.Root>
-                        <ContextMenu.Trigger class="block" disabled={open}>
+                        <ContextMenu.Trigger class="block" disabled={open || arranging}>
+                            {#if entry.kind === 'stack'}
+                            <StackCard
+                                stack={entry.stack}
+                                top={note}
+                                members={entry.members}
+                                matching={entry.matching.length}
+                                {labels}
+                                selected={picked}
+                                onopen={() => (selection.length ? selected.toggleGroup(group) : fan.open(entry.stack.id))}
+                                onselect={() => selected.toggleGroup(group)}
+                                onlongpress={() => selected.toggleGroup(group)}
+                            >
+                                <NoteView {note} {labels} {me} {people} reminders={remindersByNote.get(note.id) ?? []} selected={picked} />
+                            </StackCard>
+                            {:else}
                             <NoteView
                                 {note}
                                 {open}
@@ -301,27 +410,31 @@
                                 onlabel={showOnly}
                                 onclose={opening.close}
                             />
+                            {/if}
                         </ContextMenu.Trigger>
                         <ContextMenu.Portal>
                             <ContextMenu.Content class="menu" collisionPadding={12}>
                                 <NoteMenu
-                                    notes={targetsOf(note)}
+                                    notes={targetsOf(entry)}
                                     {labels}
                                     {me}
+                                    {stacks}
+                                    {showing}
                                     reminders={remindersByNote}
-                                    selected={selected.has(note.id)}
-                                    onselect={() => selected.toggle(note.id)}
-                                    onedit={(target, focus) => opening.edit(target, focus)}
+                                    selected={picked}
+                                    onselect={() => selected.toggleGroup(group)}
+                                    onfan={entry.kind === 'stack' ? () => fan.open(entry.stack.id) : undefined}
+                                    onarrange={arrangeable ? startArranging : undefined}
+                                    onedit={openNote}
                                     onfinish={() => selected.clear()}
                                 />
                             </ContextMenu.Content>
                         </ContextMenu.Portal>
                     </ContextMenu.Root>
                     {:else}
-                        <div style:height="{cards.height(note)}px"></div>
+                        <div style:height="{cards.height(entry.id, note)}px"></div>
                     {/if}
-                    </div>
-                </div>
+                </NoteCell>
             {/each}
         </div>
     </div>
@@ -335,13 +448,18 @@
 
 <!-- TOOLBAR | floats at the bottom, on phones in one row with the menu button -->
 <div class="toolbar vt-toolbar pointer-events-none fixed inset-x-0 z-30 flex justify-end px-gutter sm:left-rail sm:justify-center">
-    {#if selection.length}
+    {#if arranging}
+        <!-- DONE | stands in for the toolbar while cards wiggle, in the create button's place and print -->
+        <button class="riso-print riso-print-ink pointer-events-auto ml-auto grid size-16 shrink-0 place-items-center rounded-full" aria-label="Done" onclick={() => (arranging = false)} in:rise={{ y: 8, duration: 'base' }}>
+            <RisoIcon icon={Check} class="size-7" strokeWidth={2.5} />
+        </button>
+    {:else if selection.length}
         <!-- SELECTION BAR | stands in for the toolbar while notes are selected -->
         <div class="pointer-events-auto flex min-w-0 items-center gap-0.5 rounded-full border border-line bg-raised p-1 pl-4 shadow-xl sm:gap-1 sm:pl-5" in:rise={{ y: 8, duration: 'base' }}>
             <span class="type-meta mr-1 text-ink sm:mr-2">{selection.length}<span class="ml-[0.3em] max-sm:hidden">selected</span></span>
-            <NoteMenu bar notes={selection} {labels} {me} reminders={remindersByNote} onfinish={() => selected.clear()} />
+            <NoteMenu bar notes={selection} {labels} {me} {stacks} {showing} reminders={remindersByNote} onfinish={() => selected.clear()} />
             <span class="mx-1 h-6 w-px bg-line"></span>
-            <button class="icon-button size-10 rounded-full" aria-label="Select all" disabled={selection.length >= visible.length} onclick={selectAll} {@attach tip('Select all')}><CheckCheck class="size-4" /></button>
+            <button class="icon-button size-10 rounded-full" aria-label="Select all" disabled={selection.length >= order.length} onclick={selectAll} {@attach tip('Select all')}><CheckCheck class="size-4" /></button>
             <button class="icon-button size-10 rounded-full" aria-label="Clear selection" onclick={() => selected.clear()}><X class="size-4" /></button>
         </div>
     {:else}
@@ -357,6 +475,7 @@
             ontweak={(filter, sort) => (draft = { filter, sort })}
             onsaved={() => (draft = null)}
             oncreate={() => opening.edit(null)}
+            onarrange={touch.current ? startArranging : undefined}
         />
     </div>
     {/if}
@@ -393,207 +512,23 @@
         }
     }
 
-    /* Scrolling to an open note keeps it clear of the toolbar */
-    .note-cell {
-        scroll-margin: 1rem 0 calc(var(--layout-bottom-clear) + 1.5rem);
+    /* STACKS | the sheet behind a fanned stack sits under its cells */
+    .note-grid[data-fanned] {
+        isolation: isolate;
     }
 
-    /* AFLOAT | the open note leaves the grid alone and floats over the dimmed page | its cell stays behind as a sunken ghost */
-    .note-cell.afloat {
-        --float-max: calc(100dvh - 10rem);
-        position: relative;
-        z-index: 2;
-        min-height: var(--ghost);
+    /* ARRANGING | nothing inside a card takes a finger, the cell does */
+    .note-grid[data-arranging] {
+        user-select: none;
+        -webkit-touch-callout: none;
     }
 
-    /* Phones hang it from the top of what the keyboard leaves visible */
-    .note-cell.hanging {
-        --float-top: calc(env(safe-area-inset-top) + 1rem);
-        --float-max: min(calc(100dvh - 10rem), calc(var(--float-room) - var(--float-top) - 1rem));
-    }
-
-    /* Centred by margins in a box around its spot | under a transform Chrome selects the wrong text once the mouse leaves the note */
-    .afloat > .frame {
-        position: absolute;
-        inset: calc(var(--float-y) - 100vmax) calc(100% - var(--float-x) - 100vmax) calc(100% - var(--float-y) - 100vmax) calc(var(--float-x) - 100vmax);
-        width: var(--float-width);
-        height: fit-content;
-        max-height: var(--float-max);
-        margin: auto;
-    }
-
-    .hanging > .frame {
-        top: calc(var(--float-y) + var(--float-top));
-        bottom: auto;
-        margin-block: 0;
-    }
-
-    .afloat :global([data-flip-card]) {
-        max-height: var(--float-max);
-        overflow-y: auto;
-        overscroll-behavior: contain;
-    }
-
-    /* The text scrolls on its own so the formatting bar and the reminder band stay at the card's bottom */
-    .afloat :global([data-flip-card]:has(.editor)) {
-        overflow: hidden;
-    }
-
-    .afloat :global(.content:has(> .editor)),
-    .afloat :global(.editor) {
-        flex: 1 1 auto;
-        min-height: 0;
-    }
-
-    .afloat :global(.editor > :is(.rich, textarea)) {
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-    }
-
-    /* A note sized by its grip fills the frame */
-    .afloat > .frame:global([data-resized]) > :global(:not(.resize-grip)),
-    .afloat > .frame:global([data-resized]) :global(.note),
-    .afloat > .frame:global([data-resized]) :global([data-flip-card]) {
-        height: 100%;
-    }
-
-    /* The dim covers the whole page and takes its clicks, which land outside the note and close it | the toolbar stays above */
-    .note-cell.afloat::before,
-    .note-cell:is(.afloat, .landing)::after {
-        content: '';
-        position: absolute;
-        z-index: -1;
-        transition: opacity var(--duration-base) var(--ease-out);
-
-        @starting-style {
-            opacity: 0;
-        }
-    }
-
-    /* Far past any page length, the clipped content wrapper keeps it from making the page bigger */
-    .note-cell.afloat::before {
-        inset: -1000vmax;
-        background: rgb(0 0 0 / 0.3);
-    }
-
-    /* The ghost is a faint black card with a wide soft shadow, as if the note still floated above it */
-    .note-cell:is(.afloat, .landing)::after {
-        inset: 0;
-        border-radius: var(--layout-radius-card);
-        background: black;
-        box-shadow: 0 0.75rem 2rem 0.5rem black;
-        opacity: 0.07;
-        pointer-events: none;
-    }
-
-    /* A new note has no card left behind */
-    .note-cell.fresh.afloat {
-        position: absolute;
-        inset: 0 auto auto 0;
-    }
-
-    .note-cell.fresh.afloat::after {
+    .note-grid[data-arranging] :global(.select-mark) {
         display: none;
-    }
-
-    .note-cell.afloat.closing::before {
-        opacity: 0;
-    }
-
-    /* The ghost waits until the note is back on it, only then its shadow fades */
-    .note-cell.landing {
-        position: relative;
-        z-index: 1;
-    }
-
-    .note-cell.landing::after {
-        animation: ghost-fade var(--duration-fast) var(--ease-out) var(--landing) forwards;
-    }
-
-    @keyframes ghost-fade {
-        to {
-            opacity: 0;
-        }
-    }
-
-    /* DRAG | the held card lifts above the rest */
-    .note-cell:global([data-dragging]) {
-        z-index: 10;
-        cursor: grabbing;
-    }
-
-    .note-cell:global([data-dragging] .card) {
-        scale: 1.03;
-        box-shadow: 0 1.5rem 3rem -1rem rgb(0 0 0 / 0.35);
-    }
-
-    /* The bar sits in the gap where the held card lands, nothing moves until the drop | above the held card, which hangs over it */
-    .note-cell:global([data-drop]) {
-        position: relative;
-    }
-
-    .note-cell:global([data-drop])::after {
-        content: '';
-        position: absolute;
-        inset-block: 0;
-        z-index: 11;
-        width: 0.25rem;
-        border-radius: 999px;
-        background: var(--theme-signature);
-        pointer-events: none;
-    }
-
-    .note-cell:global([data-drop='before'])::after {
-        left: calc(var(--layout-note-gap) / -2 - 0.125rem);
-    }
-
-    .note-cell:global([data-drop='after'])::after {
-        right: calc(var(--layout-note-gap) / -2 - 0.125rem);
-    }
-
-    /* One column stacks, the bar lies across the gap above or below */
-    @container (width < 31rem) {
-        :root:not([data-density='compact']) .note-cell:global([data-drop])::after {
-            inset: auto 0;
-            width: auto;
-            height: 0.25rem;
-        }
-
-        :root:not([data-density='compact']) .note-cell:global([data-drop='before'])::after {
-            top: calc(var(--layout-note-gap) / -2 - 0.125rem);
-        }
-
-        :root:not([data-density='compact']) .note-cell:global([data-drop='after'])::after {
-            bottom: calc(var(--layout-note-gap) / -2 - 0.125rem);
-        }
     }
 
     :global(body:has([data-dragging])) {
         cursor: grabbing;
         user-select: none;
-    }
-
-    /* NEW NOTE | starts in the button's colour and shape, the content follows once there is room */
-    .fresh :global(.card) {
-        animation: bloom var(--duration-slow) var(--ease-emphasized);
-    }
-
-    .fresh :global(.card > *) {
-        animation: fade-in var(--duration-base) var(--ease-out) calc(var(--duration-slow) * 0.4) both;
-    }
-
-    @keyframes bloom {
-        from { border-radius: 2rem; background-color: var(--theme-accent); }
-    }
-
-    @keyframes fade-in {
-        from { opacity: 0; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .fresh :global(.card),
-        .fresh :global(.card > *) { animation: none; }
     }
 </style>

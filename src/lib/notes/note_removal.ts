@@ -10,7 +10,7 @@ import { removeNote, updateNote } from '#api/notes.remote.ts';
 
 // Notes go at once and come with an Undo, the server only hears of it once the toast ends
 
-const UNDO_TIME = 7000
+export const UNDO_TIME = 7000
 const JUST_REMOVED = 'notes-just-removed'
 
 // Hidden from the page while their toast is up

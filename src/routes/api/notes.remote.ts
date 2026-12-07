@@ -12,7 +12,9 @@ import { insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
 import { unwrap } from '#lib/server/result.ts';
 import { command, query } from '#lib/server/remote_function_error_trace.ts';
 import { signedIn } from '#lib/server/signed_in.ts';
+import { placeBeside } from '#lib/server/stacks.ts';
 import { getReminders } from '#api/reminders.remote.ts';
+import { getStacks } from '#api/stacks.remote.ts';
 
 // NOTES ============================================================
 // Commands on one note answer with that note, #lib/notes/note_list.ts puts it into the list | the whole list would weigh hundreds of KB per save
@@ -32,7 +34,7 @@ export const createNote = command(noteContentSchema, async (content) => {
 
 });
 
-// Copies leave reminders and sharing behind | someone else's labels stay with them
+// Copies leave reminders and sharing behind | someone else's labels stay with them, a stack takes the copy right behind the original
 export const duplicateNote = command(idSchema, async (id) => {
 
     const me = signedIn()
@@ -40,7 +42,11 @@ export const duplicateNote = command(idSchema, async (id) => {
 
     const content = contentOf(stored)
     const labels = await ownLabels(me.id, content.labels)
-    return await duplicateWithFiles(stored, { ...content, labels, owner: me.id, sealed: stored.sealed })
+    const copy = await duplicateWithFiles(stored, { ...content, labels, owner: me.id, sealed: stored.sealed })
+
+    await placeBeside(me.id, id, copy.id)
+    await getStacks().refresh()
+    return copy
 
 });
 
@@ -106,7 +112,7 @@ export const removeNote = command(idSchema, async (id) => {
     const me = signedIn()
     unwrap(await removeFor(id, me.id), 'Could not remove the note.')
 
-    await Promise.all([getNotes().refresh(), getReminders().refresh()])
+    await Promise.all([getNotes().refresh(), getReminders().refresh(), getStacks().refresh()])
     return true
 
 });

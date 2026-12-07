@@ -448,11 +448,38 @@ Invariant: logout always reaches the login page when the server answered, unsave
 
 ## Selection
 
-`#lib/selection.svelte.ts`. Empty or Selecting, with an anchor. Invariant: a selection and an open card never coexist, drag needs both absent. Escape and back clear it.
+`#lib/grid/selection.svelte.ts`. Empty or Selecting, with an anchor. Invariant: a selection and an open card never coexist, drag needs both absent. Escape and back clear it. A folded stack goes in or out as a whole (`toggleGroup`), partly picked counts as out.
 
 ## Drag
 
-`#lib/note_drag.ts`. Idle, Pressed, Dragging. Only mouse and pen, only sort `manual`, only with nothing open or selected. While dragging the grid holds still and the card under the pointer marks a side (`data-drop`, before or after), gaps keep the last mark. Drop reorders once and writes one `position`.
+`#lib/grid/note_drag.ts`. Idle, Pressed, Dragging. Mouse and pen, a finger only while arranging, only with nothing open or selected. A finger lifts the card after 250 ms held still, moving earlier lets go and the page scrolls. While a finger drags the page doesn't scroll by touch, the screen's top and bottom edges scroll it. In the grid only sort `manual`, and a folded stack moves as its best placed matching note (`placeOf()`), its `position` is the one written. While a stack is fanned out only its notes move, in any sort and among each other, and drop writes the stack's order (`reorderStack`) instead of a `position`. While dragging the grid holds still and the card under the pointer marks a side (`data-drop`, before or after), gaps keep the last mark. Drop reorders once and writes one `position` or one stack order. Held over the middle of a folded stack the mark is `into`, drop adds the note to it (`stackInto`). Pulled past a fanned stack's head or foot the card is `out` (`data-unstacking`), drop takes it out of the stack with Undo and it keeps its old place.
+
+## Arranging
+
+`arranging` in `(app)/[[view]]/+page.svelte`: Off or On, only on screens without hover. Invariant: On needs nothing open or selected and a manual sort or a fanned stack, losing any of them turns it Off. While On, movable cards wiggle, nothing inside a card takes a pointer, clicks on cells are swallowed, the context menu and select marks are off and a big check button stands in for the toolbar.
+
+| From | Event | To |
+|---|---|---|
+| Off | Arrange in a card's menu | On |
+| Off | Arrange in the sort popover | On, the draft sort switches to manual unless a stack is fanned |
+| On | Done, Escape or back, navigation | Off |
+
+## Stack fan
+
+`current` of `StackFan` (`#lib/grid/stack_fan.svelte.ts`): null (every stack folded) or the id of one stack spread out in the grid, between a full width head and foot (`arrange()` in `#lib/grid/stacks.ts`). Invariant: at most one stack fanned, and it is the open note's stack whenever a stacked note is open.
+
+| From | Event | To |
+|---|---|---|
+| Folded | click on a stack, or Open stack in its menu | Fanned |
+| Any | a stored note opens, a deep link included (`reveal()`) | Its stack fanned, or Folded for a loose note |
+| Fanned | a new note opens | Stays fanned, the note joins the stack once stored |
+| Folded | search words leave this stack as the only result | Fanned, marked as by search |
+| Fanned by search | search cleared | Folded |
+| Fanned | Escape or back, Fold in the head, Unstack (with Undo), navigation | Folded |
+| Fanned | click beside the stack while nothing is open or selected, not the release of a drag | Folded, a click on another card does nothing else |
+| Fanned | stack gone or down to one visible note | Folded |
+
+`adding` rides on Fanned: Add to stack in the head switches it on, a click on a loose note adds that note and keeps it on. Escape, a second press, a click on anything else, folding or fanning another stack switch it off. Invariant: never on while Folded.
 
 ## Overlays and back
 

@@ -8,7 +8,10 @@
     import type { Reminder } from '#lib/schemas/reminders.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import { showHistory } from '#lib/singletons/reminder_history.svelte.ts';
-    import { Archive, ArchiveRestore, BellOff, BellPlus, Check, ChevronRight, Copy, History, Lock, LockOpen, LogOut, Minus, Palette, Pin, PinOff, SquareCheck, Tag, Trash2, X } from '@lucide/svelte';
+    import { planStacks, stackTitle, type StackIndex } from '#lib/grid/stacks.ts';
+    import { stackInto, unstack } from '#lib/grid/stack_actions.ts';
+    import type { Stack } from '#lib/schemas/stacks.ts';
+    import { Archive, ArchiveRestore, BellOff, BellPlus, Check, ChevronRight, Copy, History, Layers, LayersMinus, LayersPlus, Lock, LockOpen, LogOut, Minus, Move, Palette, Pin, PinOff, SquareCheck, Tag, Trash2, X } from '@lucide/svelte';
     import { DropdownMenu as Menu } from 'bits-ui';
     import { kept } from '#lib/notes/note_list.ts';
     import { lost, toggleLock } from '#lib/notes/note_lock.svelte.ts';
@@ -26,20 +29,28 @@
         labels,
         me,
         reminders,
+        stacks,
+        showing,
         selected = false,
         bar = false,
         onselect,
         onedit,
+        onfan,
+        onarrange,
         onfinish
     }: {
         notes: Note[]                                           // one card, or the whole selection
         labels: Label[]
         me: string                                              // the signed in user, owner only actions skip notes shared with them
         reminders: Map<string, Reminder[]>
+        stacks?: StackIndex                                     // your stacks, which notes can join or leave
+        showing?: Set<string>                                   // the notes the view shows, a folded stack hides some of the notes it acts on
         selected?: boolean
         bar?: boolean                                           // icon buttons for the selection bar instead of menu items
         onselect?: () => void                                   // adds the card to the selection or takes it out
         onedit?: (note: Note, focus: string) => void            // opens the card with a reminder form, NEW_REMINDER for a blank one
+        onfan?: () => void                                      // spreads out the folded stack the menu belongs to
+        onarrange?: () => void                                  // lets a finger move the cards, phones only
         onfinish?: () => void                                   // the notes are gone from view, the selection can go
     } = $props()
 
@@ -47,8 +58,11 @@
     let attached = $derived(notes.flatMap((note) => reminders.get(note.id) ?? []))
     let owned = $derived(notes.filter((note) => note.owner === me))
     let paintable = $derived(notes.filter((note) => note.owner === me || note.shared.includes(me) || note.linkMode === 'write' && note.linked.includes(me)))     // Read only links leave the colour alone
-    let allPinned = $derived(owned.every((note) => note.pinned))
-    let allArchived = $derived(owned.every((note) => note.archived))
+
+    // Pin and archive say what they do to the notes in sight | all of them change
+    let deciding = $derived(owned.some((note) => showing?.has(note.id)) ? owned.filter((note) => showing?.has(note.id)) : owned)
+    let allPinned = $derived(deciding.every((note) => note.pinned))
+    let allArchived = $derived(deciding.every((note) => note.archived))
 
     // Deleting a note shared with you only takes you off it
     let removeLabel = $derived(!owned.length ? 'Leave' : owned.length < notes.length ? 'Delete or leave' : 'Delete')
@@ -80,8 +94,9 @@
         onfinish?.()
     }
 
+    // One after another, copies of one stack would each change it at once otherwise
     async function duplicate(){
-        await each((note) => duplicateNote(note.id))
+        for(const note of notes) await safeAction(kept(duplicateNote(note.id)))
         onfinish?.()
     }
 
@@ -101,10 +116,27 @@
         onfinish?.()
     }
 
+    // STACKS | loose notes join the one stack among them, notes of several stacks go into the first
+    const title = (stack: Stack) => stacks ? stackTitle(stack, stacks) : stack.name
+
+    let plan = $derived(stacks ? planStacks(notes, stacks) : null)
+    let stackLabel = $derived(!plan?.into ? 'Stack' : plan.among.length > 1 ? `Merge into ${title(plan.into)}` : `Add to ${title(plan.into)}`)
+
+    async function stack(into = plan?.into ?? null){
+        if(stacks && await stackInto(notes, into, stacks)) onfinish?.()
+    }
+
+    async function takeOut(){
+        if(stacks) await unstack(notes, stacks)
+        onfinish?.()
+    }
+
     // The same actions in the same order for the bar and the menu
     let actions = $derived([
         { shown: owned.length > 0, label: allPinned ? 'Unpin' : 'Pin', icon: allPinned ? PinOff : Pin, run: pin },
         { shown: true, label: 'Duplicate', icon: Copy, run: duplicate },
+        { shown: !!plan?.stackable, label: stackLabel, icon: plan?.into ? LayersPlus : Layers, run: () => stack() },
+        { shown: !!plan && !plan.loose.length && !onfan, label: single ? 'Remove from stack' : 'Unstack', icon: LayersMinus, run: takeOut },
         { shown: lockable, label: single?.sealed ? 'Unlock' : 'Lock', icon: single?.sealed ? LockOpen : Lock, run: lock },
         { shown: owned.length > 0, label: allArchived ? 'Unarchive' : 'Archive', icon: allArchived ? ArchiveRestore : Archive, run: archive },
         { shown: true, label: removeLabel, detail: notes.length > 1 ? ` ${notes.length} notes` : '', icon: owned.length ? Trash2 : LogOut, run: remove }
@@ -181,10 +213,21 @@
     {@render actionItems()}
 {:else}
 
+{#if onfan}
+    <Menu.Item class="menu-item" onSelect={onfan}><Layers class="size-4" />Open stack</Menu.Item>
+    <Menu.Item class="menu-item" onSelect={takeOut}><LayersMinus class="size-4" />Unstack</Menu.Item>
+    <Menu.Separator class="menu-separator" />
+{/if}
+
 {#if onselect}
     <Menu.Item class="menu-item" onSelect={onselect}>
         <SquareCheck class="size-4" />{selected ? 'Deselect' : 'Select'}
     </Menu.Item>
+{/if}
+{#if onarrange}
+    <Menu.Item class="menu-item" onSelect={onarrange}><Move class="size-4" />Arrange</Menu.Item>
+{/if}
+{#if onselect || onarrange}
     <Menu.Separator class="menu-separator" />
 {/if}
 
@@ -201,6 +244,21 @@
 <Menu.Sub>
     <Menu.SubTrigger class="menu-item"><Tag class="size-4" />Labels<ChevronRight class="ml-auto size-3.5" /></Menu.SubTrigger>
     <Menu.SubContent class="menu max-h-80 overflow-y-auto" sideOffset={6} collisionPadding={12}>{@render labelItems()}</Menu.SubContent>
+</Menu.Sub>
+{/if}
+
+<!-- STACK | loose notes join a stack you already have -->
+{#if plan && plan.loose.length === notes.length && plan.others.length}
+<Menu.Sub>
+    <Menu.SubTrigger class="menu-item"><LayersPlus class="size-4" />Add to stack<ChevronRight class="ml-auto size-3.5" /></Menu.SubTrigger>
+    <Menu.SubContent class="menu max-h-80 w-56 overflow-y-auto" sideOffset={6} collisionPadding={12}>
+        {#each plan.others as other (other.id)}
+            <Menu.Item class="menu-item" onSelect={() => stack(other)}>
+                <span class="truncate">{title(other)}</span>
+                <span class="ml-auto pl-2 text-ink-faint tabular-nums">{stacks?.members.get(other.id)?.length}</span>
+            </Menu.Item>
+        {/each}
+    </Menu.SubContent>
 </Menu.Sub>
 {/if}
 

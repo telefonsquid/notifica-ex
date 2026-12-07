@@ -30,6 +30,8 @@ Motion is deliberate: everything that changes place or size glides, nothing pops
 
 - Cells carry `data-flip`, the part that resizes `data-flip-body`. The cell keeps its final size for the grid while the body animates width and height under `[data-resizing]`, so text reflows instead of stretching.
 - A resizing cell keeps its final spot and only its body travels, a full size cell far off stretched the page into scrollbars.
+- `data-flip-part="name"` marks a part pinned to its body's top left, it travels in a straight line from the part of that name the cell had before (a folded stack's caption name into the head's name field). `data-flip-from` lets a new cell start from the cell it replaces, its own entrance finished at once (a new stack from its head note).
+- A cell's own inline style belongs to the packer: `NoteCell` sets its custom properties one by one (`style:`), a whole `style` attribute wiped the placement once the landing ended and the note jumped off.
 - `measure()` and the cell height `glide()` holds skip `inert` elements (Svelte sets `inert` on everything mid outro), so leaving parts count as gone and the grid doesn't jump when they finish.
 - Opening and closing a card call the page's `snapshot()` themselves, since a card's blocks can update before the page's `$effect.pre`.
 - The page's glide runs from `queueMicrotask` + `flushSync`. `tick()` waits a frame in async mode.
