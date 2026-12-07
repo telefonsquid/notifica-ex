@@ -11,6 +11,8 @@
     import { planStacks, stackTitle, type StackIndex } from '#lib/grid/stacks.ts';
     import { stackInto, unstack } from '#lib/grid/stack_actions.ts';
     import type { Stack } from '#lib/schemas/stacks.ts';
+    import { DEFAULT_BAR, type BarAction } from '#lib/selection_bar.ts';
+    import ColorPicker from './ColorPicker.svelte';
     import { Archive, ArchiveRestore, BellOff, BellPlus, Check, ChevronRight, Copy, History, Layers, LayersMinus, LayersPlus, Lock, LockOpen, LogOut, Minus, Move, Palette, Pin, PinOff, SquareCheck, Tag, Trash2, X } from '@lucide/svelte';
     import { DropdownMenu as Menu } from 'bits-ui';
     import { kept } from '#lib/notes/note_list.ts';
@@ -33,6 +35,7 @@
         showing,
         selected = false,
         bar = false,
+        barActions = DEFAULT_BAR,
         onselect,
         onedit,
         onfan,
@@ -47,6 +50,7 @@
         showing?: Set<string>                                   // the notes the view shows, a folded stack hides some of the notes it acts on
         selected?: boolean
         bar?: boolean                                           // icon buttons for the selection bar instead of menu items
+        barActions?: BarAction[]                                // the ones the account picked for the bar
         onselect?: () => void                                   // adds the card to the selection or takes it out
         onedit?: (note: Note, focus: string) => void            // opens the card with a reminder form, NEW_REMINDER for a blank one
         onfan?: () => void                                      // spreads out the folded stack the menu belongs to
@@ -132,15 +136,21 @@
     }
 
     // The same actions in the same order for the bar and the menu
+    // The bar keeps only what the account picked
+    const inBar = (key: BarAction) => !bar || barActions.includes(key)
+
     let actions = $derived([
-        { shown: owned.length > 0, label: allPinned ? 'Unpin' : 'Pin', icon: allPinned ? PinOff : Pin, run: pin },
-        { shown: true, label: 'Duplicate', icon: Copy, run: duplicate },
-        { shown: !!plan?.stackable, label: stackLabel, icon: plan?.into ? LayersPlus : Layers, run: () => stack() },
-        { shown: !!plan && !plan.loose.length && !onfan, label: single ? 'Remove from stack' : 'Unstack', icon: LayersMinus, run: takeOut },
-        { shown: lockable, label: single?.sealed ? 'Unlock' : 'Lock', icon: single?.sealed ? LockOpen : Lock, run: lock },
-        { shown: owned.length > 0, label: allArchived ? 'Unarchive' : 'Archive', icon: allArchived ? ArchiveRestore : Archive, run: archive },
-        { shown: true, label: removeLabel, detail: notes.length > 1 ? ` ${notes.length} notes` : '', icon: owned.length ? Trash2 : LogOut, run: remove }
-    ].filter((action) => action.shown))
+        { key: 'pin', shown: owned.length > 0, label: allPinned ? 'Unpin' : 'Pin', icon: allPinned ? PinOff : Pin, run: pin },
+        { key: 'duplicate', shown: true, label: 'Duplicate', icon: Copy, run: duplicate },
+        { key: 'stack', shown: !!plan?.stackable, label: stackLabel, icon: plan?.into ? LayersPlus : Layers, run: () => stack() },
+        { key: 'unstack', shown: !!plan && !plan.loose.length && !onfan, label: single ? 'Remove from stack' : 'Unstack', icon: LayersMinus, run: takeOut },
+        { key: 'lock', shown: lockable, label: single?.sealed ? 'Unlock' : 'Lock', icon: single?.sealed ? LockOpen : Lock, run: lock },
+        { key: 'archive', shown: owned.length > 0, label: allArchived ? 'Unarchive' : 'Archive', icon: allArchived ? ArchiveRestore : Archive, run: archive },
+        { key: 'delete', shown: true, label: removeLabel, detail: notes.length > 1 ? ` ${notes.length} notes` : '', icon: owned.length ? Trash2 : LogOut, run: remove }
+    ].filter((action) => action.shown && inBar(action.key as BarAction)))
+
+    // The colour they share, none picked while they differ
+    let sharedColor = $derived(paintable.every((note) => note.color === paintable[0]?.color) ? paintable[0]?.color ?? null : null)
 </script>
 
 {#snippet colorItems()}
@@ -192,14 +202,13 @@
 {/snippet}
 
 {#if bar}
-    <!-- BAR | every action one click away, colour and labels pop up above -->
-    <Menu.Root>
-        <Menu.Trigger class="icon-button size-10 rounded-full" aria-label="Color" {@attach tip('Color')}><Palette class="size-4.5" /></Menu.Trigger>
-        <Menu.Portal>
-            <Menu.Content class="menu flex flex-col gap-3 p-3" side="top" sideOffset={10} collisionPadding={12}>{@render colorItems()}</Menu.Content>
-        </Menu.Portal>
-    </Menu.Root>
-    {#if owned.length}
+    <!-- BAR | the picked actions one click away, colour and labels pop up above | colour is the same rainbow as on a note -->
+    {#if paintable.length && inBar('color')}
+        <span class="grid size-10 place-items-center">
+            <ColorPicker value={sharedColor} rainbow label="Color" onpick={paint} />
+        </span>
+    {/if}
+    {#if owned.length && inBar('labels')}
         <Menu.Root>
             <Menu.Trigger class="icon-button size-10 rounded-full" aria-label="Labels" {@attach tip('Labels')}><Tag class="size-4.5" /></Menu.Trigger>
             <Menu.Portal>
@@ -207,7 +216,7 @@
             </Menu.Portal>
         </Menu.Root>
     {/if}
-    {#if attached.length}
+    {#if attached.length && inBar('reminders')}
         <button class="icon-button size-10 rounded-full" aria-label="Remove reminders" onclick={removeReminders} {@attach tip('Remove reminders')}><BellOff class="size-4.5" /></button>
     {/if}
     {@render actionItems()}

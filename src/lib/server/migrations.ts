@@ -44,7 +44,8 @@ const MIGRATIONS: Migration[] = [
     } },
     { version: '0.4.6-checked-last', run: () => addFields('users', 'checkedLast') },
     { version: '0.4.6-passkeys', run: () => addCollections('passkeys') },
-    { version: '0.5.0-stacks', run: () => addCollections('stacks') }
+    { version: '0.5.0-stacks', run: () => addCollections('stacks') },
+    { version: '0.5.0-selection-bar', run: () => addFields('users', 'selectionBar') }
 ]
 
 

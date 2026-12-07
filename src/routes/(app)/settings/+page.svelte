@@ -13,6 +13,7 @@
     import LabelFields from '#lib/components/LabelFields.svelte'
     import LabelPositionPicker from '#lib/components/LabelPositionPicker.svelte'
     import NotificationSettings from '#lib/components/NotificationSettings.svelte'
+    import SelectionBarPicker from '#lib/components/SelectionBarPicker.svelte'
     import SettingsSection from '#lib/components/SettingsSection.svelte'
     import SettingsTabs from '#lib/components/SettingsTabs.svelte'
     import ThemePicker from '#lib/components/ThemePicker.svelte'
@@ -30,7 +31,8 @@
     import { untrack } from 'svelte'
     import { createLabel, getLabels } from '#api/labels.remote.ts'
     import type { NoteColor } from '#lib/schemas/notes.ts'
-    import { setCheckedLast, setNoteColor } from '../../api/settings.remote'
+    import { barActions, type BarAction } from '#lib/selection_bar.ts'
+    import { setCheckedLast, setNoteColor, setSelectionBar } from '#api/settings.remote.ts'
     import type { PageProps } from './$types';
 
     // PROPS
@@ -51,7 +53,17 @@
         if(await safeAction(setCheckedLast(on))) await invalidateAll()
     }
 
-    // SECTIONS | each one lives here, the tabs and the stage follow | the app group sits apart from the settings
+    // SELECTION BAR | shows at once, saved in the background
+    let barPick = $state<BarAction[] | null>(null)
+    let barShown = $derived(barPick ?? barActions(data.user.selectionBar))
+
+    async function pickBar(actions: BarAction[]){
+        barPick = actions
+        if(await safeAction(setSelectionBar(actions))) await invalidateAll()
+        if(barPick === actions) barPick = null      // a later pick still on its way stays
+    }
+
+        // SECTIONS | each one lives here, the tabs and the stage follow | the app group sits apart from the settings
     const SECTIONS = [
         { id: 'appearance', label: 'Appearance', icon: Palette, body: appearanceSection },
         { id: 'views', label: 'Views', icon: PanelsTopLeft, body: viewsSection },
@@ -130,6 +142,10 @@
                 <span class="flex-1 text-ink">Move checked items to the bottom</span>
                 <Switch checked={data.user.checkedLast ?? false} label="Move checked items to the bottom" onchange={pickCheckedLast} />
             </div>
+        </div>
+        <div>
+            <h3 class="type-meta mb-4 text-ink-faint">Selection bar</h3>
+            <SelectionBarPicker value={barShown} onpick={pickBar} />
         </div>
     </div>
 {/snippet}
