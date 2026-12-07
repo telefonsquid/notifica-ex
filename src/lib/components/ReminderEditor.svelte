@@ -192,10 +192,10 @@
 {/snippet}
 
 {#if open && editable}
-    <!-- FORM | takes the place of the line -->
-    <form class="open-only flex flex-col gap-1.5 py-1" onsubmit={(event) => { event.preventDefault(); save() }} in:enter|global>
-        <!-- ONE ROW | wraps only where the card is too narrow -->
-        <div class="flex flex-wrap items-center gap-1.5">
+    <!-- FORM | takes the place of the line, its buttons sit in the line's slots so remove stays under remove -->
+    <form class="row open-only gap-y-1.5 py-1" onsubmit={(event) => { event.preventDefault(); save() }} in:enter|global>
+        <!-- FIELDS | wrap only where the card is too narrow -->
+        <div class="fields flex flex-wrap items-center gap-1.5 pr-1.5">
             <div class="flex min-w-0 flex-1 basis-56 items-center gap-1.5">
                 {#if repeat !== 'never'}
                     <span class="type-meta shrink-0 pl-1 whitespace-nowrap" transition:widen>Start on</span>
@@ -212,35 +212,34 @@
                 {/if}
                 <Choice value={repeat} groups={repeats} label="Repeat" class="w-30" onchange={pickRepeat} />
             </div>
-
-            <div class="ml-auto flex items-center">
-            {#if repeat !== 'never'}
-                <button type="button" class={['icon-button relative', tuned && 'text-accent']} aria-label="Advanced" aria-haspopup="dialog" bind:this={advancedButton} onclick={() => advanced = true} transition:widen {@attach tip('Advanced')}>
-                    <SlidersHorizontal class="size-4" />
-                    {#if tuned}<span class="dot" aria-hidden="true"></span>{/if}
-                </button>
-            {/if}
-                <button type="button" class={['icon-button', task && 'bg-accent text-on-accent hover:bg-accent hover:text-on-accent']} aria-label="Done button" aria-pressed={task} onclick={() => task = !task} {@attach tip(task ? 'Remove Done button' : 'Add Done button')}>
-                    {#if task}<SquareCheckBig class="size-4" />{:else}<Square class="size-4" />{/if}
-                </button>
-                {#if reminder}
-                    <button type="button" class="icon-button" aria-label="Remove reminder" disabled={saving} onclick={remove} {@attach tip('Remove reminder')}>
-                        <Trash2 class="size-4" />
-                    </button>
-                {:else}
-                    <button type="button" class="icon-button" aria-label="Discard" disabled={saving} onclick={remove}>
-                        <X class="size-4" />
-                    </button>
-                {/if}
-                <button type="submit" class="icon-button text-accent" aria-label="Save reminder" disabled={saving || incomplete} {@attach tip('Save reminder')}>
-                    <Check class="size-4" />
-                </button>
-            </div>
         </div>
+
+        <!-- BUTTONS -->
+        {#if repeat !== 'never'}
+            <button type="button" class={['slot-lead icon-button relative', tuned && 'text-accent']} aria-label="Advanced" aria-haspopup="dialog" bind:this={advancedButton} onclick={() => advanced = true} transition:widen {@attach tip('Advanced')}>
+                <SlidersHorizontal class="size-4" />
+                {#if tuned}<span class="dot" aria-hidden="true"></span>{/if}
+            </button>
+        {/if}
+        <button type="button" class={['slot-early icon-button', task && 'bg-accent text-on-accent hover:bg-accent hover:text-on-accent']} aria-label="Done button" aria-pressed={task} onclick={() => task = !task} {@attach tip(task ? 'Remove Done button' : 'Add Done button')}>
+            {#if task}<SquareCheckBig class="size-4" />{:else}<Square class="size-4" />{/if}
+        </button>
+        {#if reminder}
+            <button type="button" class="slot-remove icon-button" aria-label="Remove reminder" disabled={saving} onclick={remove} {@attach tip('Remove reminder')}>
+                <Trash2 class="size-4" />
+            </button>
+        {:else}
+            <button type="button" class="slot-remove icon-button" aria-label="Discard" disabled={saving} onclick={remove}>
+                <X class="size-4" />
+            </button>
+        {/if}
+        <button type="submit" class="slot-save icon-button text-accent" aria-label="Save reminder" disabled={saving || incomplete} {@attach tip('Save reminder')}>
+            <Check class="size-4" />
+        </button>
 
         <!-- DAYS | Monday first -->
         {#if repeat === 'weekdays'}
-            <div class="flex" transition:fold>
+            <div class="wide flex" transition:fold>
                 <DayPicker bind:value={weekdays} />
             </div>
         {/if}
@@ -251,8 +250,8 @@
 {:else if reminder}
     <!-- LINE | the Done button pulses while a task waits to be checked off -->
     {@const due = isOpenTask(reminder)}
-    <div class={['line flex min-h-9 items-center gap-2', due && 'due', !editable && 'quiet']} in:enter|global>
-        <button class={['type-meta flex min-w-0 flex-1 items-center gap-2 text-left', editable ? 'hover:text-ink' : 'pointer-events-none']} tabindex={editable ? 0 : -1} aria-label={`Edit reminder ${describeRule(reminder)}`} onclick={() => open = true}>
+    <div class={['row line min-h-9', due && 'due', !editable && 'quiet']} in:enter|global>
+        <button class={['type-meta flex min-w-0 items-center gap-2 pr-2 text-left', editable ? 'hover:text-ink' : 'pointer-events-none']} tabindex={editable ? 0 : -1} aria-label={`Edit reminder ${describeRule(reminder)}`} onclick={() => open = true}>
             {#if reminder.task}<SquareCheckBig class="size-3.5 shrink-0" />{:else}<Bell class="size-3.5 shrink-0" />{/if}
             <span class="summary truncate">{summary(reminder)}</span>
             <!-- An unchecked task counts from its oldest open time, not the next one -->
@@ -264,22 +263,22 @@
             {/if}
         </button>
         {#if due}
-            <DoneButton class={['pointer-events-auto', !trailing && !editable && '-mr-1.5']} count={reminder.open} pulse aria-label={reminder.open > 1 ? `${reminder.open} open, show history` : 'Done'} onclick={done} />
+            <DoneButton class={['slot-lead pointer-events-auto', !editable && '-mr-1.5']} count={reminder.open} pulse aria-label={reminder.open > 1 ? `${reminder.open} open, show history` : 'Done'} onclick={done} />
         {/if}
         {#if editable && reminder.task && reminder.next}
-            <button class="icon-button shrink-0" aria-label="Mark Completed Early" disabled={saving} onclick={completeEarly} {@attach tip('Mark Completed Early')}>
+            <button class="slot-early icon-button" aria-label="Mark Completed Early" disabled={saving} onclick={completeEarly} {@attach tip('Mark Completed Early')}>
                 <CalendarCheck class="size-4" />
             </button>
         {/if}
         {#if editable}
-            <button class={['quick-remove icon-button shrink-0', !trailing && '-mr-2']} aria-label="Remove reminder" disabled={saving} onclick={remove} {@attach tip('Remove reminder')}>
+            <button class="slot-remove icon-button" aria-label="Remove reminder" disabled={saving} onclick={remove} {@attach tip('Remove reminder')}>
                 <Trash2 class="size-4" />
             </button>
         {/if}
         {@render trailing?.()}
     </div>
 {:else}
-    <button class="open-only type-meta flex min-h-9 items-center gap-2 hover:text-ink" onclick={() => open = true} in:enter|global>
+    <button class="wide open-only type-meta flex min-h-9 items-center gap-2 justify-self-start hover:text-ink" onclick={() => open = true} in:enter|global>
         <BellPlus class="size-3.5" /> Add reminder
     </button>
 {/if}
@@ -332,21 +331,46 @@
         }
     }
 
-    /* QUICK REMOVE | mouse only, shows while the line is hovered | touch removes through the form */
-    .quick-remove {
-        display: none;
+    /* ROW | takes ReminderList's columns, so each kind of button lines up across rows */
+    .row {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+        align-items: center;
     }
 
-    @media (hover: hover) and (pointer: fine) {
-        .quick-remove {
-            display: grid;
-            opacity: 0;
-            transition: opacity var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
-        }
+    .wide {
+        grid-column: 1 / -1;
+    }
 
-        .line:hover .quick-remove,
-        .quick-remove:focus-visible {
-            opacity: 1;
+    .slot-lead,
+    .slot-early,
+    .slot-remove,
+    .slot-save {
+        justify-self: end;
+    }
+
+    .slot-lead {
+        grid-column: lead;
+    }
+
+    .slot-early {
+        grid-column: early;
+    }
+
+    .slot-remove {
+        grid-column: remove;
+    }
+
+    .slot-save {
+        grid-column: history / -1;     /* rightmost even while history and add show on this card */
+    }
+
+    /* NARROW CARD | fields take the whole first row, buttons drop below */
+    @container reminders (width < 26rem) {
+        .fields {
+            grid-column: 1 / -1;
+            padding-right: 0;
         }
     }
 </style>

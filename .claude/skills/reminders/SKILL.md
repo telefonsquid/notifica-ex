@@ -51,7 +51,8 @@ Each row in Notifications settings has its own test button (`deliverTest()`), a 
 ## UI
 
 - The reminder band on a card: the first line carries the History and add buttons, a full Add reminder row only while there are none.
-- The form is one wrapping row: Start on, Every n, the repeat `Choice` (`#lib/ui/Choice.svelte`, Once and Weekdays set apart on top), then icon buttons. Weekdays (`DayPicker`) fold open below.
+- Lines and forms share one grid (`.rows` in `ReminderList`, rows take it as `subgrid`): each kind of button has a named column, so Remove sits above Remove in every row and an unused column takes no room. Every button is always visible, touch included. The form fills the line's columns (sliders, Done toggle, Remove or Discard, Save at the right edge), on a band under 26rem its fields take the first row and the buttons drop below.
+- The form's fields wrap: Start on, Every n, the repeat `Choice` (`#lib/ui/Choice.svelte`, Once and Weekdays set apart on top). Weekdays (`DayPicker`) fold open below.
 - The sliders icon, first in the icon group, opens `ReminderRules`, a dialog that repeats Start on and Repeat (a snippet from the form) above End on and the rules, which fold away for Once. It grows out of the button and shrinks back into it. It edits the form's state directly, the form's save stores it. The icon turns accent with a dot while anything is set there.
 - Changes unfold only once the card finished growing (`settled`), closing folds them too.
 - A closed card shows the line faint, leaves out "Once" and adds the time left on the right (`formatDistance`, ticking through `now()` in `#lib/clock.svelte.ts`). Beside a Done pill a narrow card drops the rule and keeps the time waited, the narrowest ones short as "2d".
