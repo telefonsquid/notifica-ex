@@ -1,9 +1,9 @@
 import type { SharedNote } from '#lib/android_share.ts';
 import { duration, easing, rise, stagger, type DurationToken } from '#lib/motion.ts';
-import { noteEditor } from '#lib/note_editor.svelte.ts';
-import { readable } from '#lib/note_lock.svelte.ts';
-import type { NoteGrid } from '#lib/note_grid.svelte.ts';
-import { bodyOf, cellById, cellOf, floatCell, forgetCell } from '#lib/relayout.ts';
+import { noteEditor } from '#lib/notes/note_editor.svelte.ts';
+import { readable } from '#lib/notes/note_lock.svelte.ts';
+import type { NoteGrid } from '#lib/grid/note_grid.svelte.ts';
+import { bodyOf, cellById, cellOf, floatCell, forgetCell } from '#lib/grid/relayout.ts';
 import { resizable } from '#lib/resizable.ts';
 import type { Note } from '#lib/schemas/notes.ts';
 import { tick } from 'svelte';

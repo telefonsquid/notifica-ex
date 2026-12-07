@@ -9,7 +9,7 @@
     import InlineInput from '#lib/ui/InlineInput.svelte';
     import { Trash2 } from '@lucide/svelte';
     import type { ClassValue } from 'svelte/elements';
-    import { updateLabel } from '../../routes/api/labels.remote';
+    import { updateLabel } from '#api/labels.remote.ts';
 
     // Everything that can change about a label, laid out by whoever holds it
 

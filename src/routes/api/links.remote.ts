@@ -9,7 +9,7 @@ import { command, query } from '#lib/server/remote_function_error_trace.ts';
 import { signedIn } from '#lib/server/signed_in.ts';
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { getPeople } from './users.remote';
+import { getPeople } from '#api/users.remote.ts';
 
 const tokenSchema = z.string().min(1).max(LIMITS.NOTE_LINK_TOKEN)
 const modeSchema = z.enum(['', 'read', 'write'])

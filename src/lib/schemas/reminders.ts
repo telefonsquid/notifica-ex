@@ -1,4 +1,4 @@
-import { REPEATS, WEEKDAY_CODES } from '#lib/reminders.ts';
+import { REPEATS, WEEKDAY_CODES } from '#lib/reminders/reminders.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { limitedCount, limitedText, type RecordModel } from '#lib/schemas/base.ts';
 import z from 'zod';

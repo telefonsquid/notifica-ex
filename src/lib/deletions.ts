@@ -2,8 +2,8 @@ import { safeAction } from '#lib/safe_action.ts';
 import type { Label } from '#lib/schemas/notes.ts';
 import type { View } from '#lib/schemas/views.ts';
 import { confirmAction } from '#lib/singletons/confirm.svelte.ts';
-import { deleteLabel } from '../routes/api/labels.remote';
-import { deleteView } from '../routes/api/views.remote';
+import { deleteLabel } from '#api/labels.remote.ts';
+import { deleteView } from '#api/views.remote.ts';
 
 // Deletes that reach beyond the thing in front of you ask first, the same way from every place that offers them
 

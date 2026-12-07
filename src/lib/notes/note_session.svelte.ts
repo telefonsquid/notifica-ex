@@ -1,15 +1,15 @@
 import { beforeNavigate, goto } from '$app/navigation';
-import { afterSave, changedFields, fitted, forgetDraft, holdSave, keepDraft, rescued, sameContent, thisTab } from '#lib/drafts.ts';
-import { dropNotes, kept } from '#lib/note_list.ts';
-import { ensureKey, markRevealed, revealOne, sealBody } from '#lib/note_lock.svelte.ts';
-import { offerArchiveUndo, removeNotes } from '#lib/note_removal.ts';
-import { archiveChange, contentOf, emptyNote, isEmpty } from '#lib/notes.ts';
+import { afterSave, changedFields, fitted, forgetDraft, holdSave, keepDraft, rescued, sameContent, thisTab } from '#lib/notes/drafts.ts';
+import { dropNotes, kept } from '#lib/notes/note_list.ts';
+import { ensureKey, markRevealed, revealOne, sealBody } from '#lib/notes/note_lock.svelte.ts';
+import { offerArchiveUndo, removeNotes } from '#lib/notes/note_removal.ts';
+import { archiveChange, contentOf, emptyNote, isEmpty } from '#lib/notes/notes.ts';
 import { notify } from '#lib/notifications.svelte.ts';
 import { safeAction } from '#lib/safe_action.ts';
 import type { Note, NoteContent } from '#lib/schemas/notes.ts';
 import { serverStatus } from '#lib/singletons/server_status.svelte.ts';
 import { untrack } from 'svelte';
-import { createNote, lockNote, unlockNote, updateNote } from '../routes/api/notes.remote';
+import { createNote, lockNote, unlockNote, updateNote } from '#api/notes.remote.ts';
 
 // A page still here after this long stayed, a download link for example
 const LEAVE_GRACE = 10_000
@@ -92,7 +92,7 @@ export class NoteSession {
         })
     }
 
-    // Whatever isn't stored yet also waits in this browser, see #lib/drafts.ts
+    // Whatever isn't stored yet also waits in this browser, see #lib/notes/drafts.ts
     #backUp(){
         const { open, me, note } = this.#options
 

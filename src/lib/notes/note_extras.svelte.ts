@@ -1,16 +1,16 @@
-import { uploadAttachment } from '#lib/attachments.ts';
-import { shrink, uploadImage } from '#lib/images.ts';
+import { uploadAttachment } from '#lib/notes/attachments.ts';
+import { shrink, uploadImage } from '#lib/notes/images.ts';
 import { formatBytes, type FileInfo } from '#lib/limits.ts';
-import type { NoteSession } from '#lib/note_session.svelte.ts';
-import { kept } from '#lib/note_list.ts';
+import type { NoteSession } from '#lib/notes/note_session.svelte.ts';
+import { kept } from '#lib/notes/note_list.ts';
 import { notify } from '#lib/notifications.svelte.ts';
 import { safeAction } from '#lib/safe_action.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import type { Note, NoteLinkMode } from '#lib/schemas/notes.ts';
 import type { FileLimits } from '#lib/schemas/users.ts';
 import { untrack } from 'svelte';
-import { dropLinked, setNoteLink } from '../routes/api/links.remote';
-import { removeFile, shareNote } from '../routes/api/notes.remote';
+import { dropLinked, setNoteLink } from '#api/links.remote.ts';
+import { removeFile, shareNote } from '#api/notes.remote.ts';
 
 type Options = {
     session: NoteSession

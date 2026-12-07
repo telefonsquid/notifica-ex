@@ -7,7 +7,7 @@
     import { Plus } from '@lucide/svelte';
     import { Popover } from 'bits-ui';
     import type { ClassValue } from 'svelte/elements';
-    import { createLabel } from '../../routes/api/labels.remote';
+    import { createLabel } from '#api/labels.remote.ts';
 
     // PROPS
     let {

@@ -13,7 +13,7 @@
     import { ContextMenu, Dialog } from 'bits-ui';
     import { sortable } from '#lib/drag_list.ts';
     import RisoIcon from '#lib/ui/RisoIcon.svelte';
-    import { getViews, reorderViews } from '../../routes/api/views.remote';
+    import { getViews, reorderViews } from '#api/views.remote.ts';
 
     // VIEWS | set up in settings, the first one lives at the root
     let saved = $derived(await getViews())

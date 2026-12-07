@@ -1,5 +1,5 @@
 import * as env from '$app/env/private';
-import type { SnoozeChoice } from '#lib/reminders.ts';
+import type { SnoozeChoice } from '#lib/reminders/reminders.ts';
 import type { Push } from '#lib/server/push.ts';
 import { failure, OK, type Result } from '#lib/server/result.ts';
 

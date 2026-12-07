@@ -1,12 +1,12 @@
 import { browser } from '$app/env';
 import { resolve } from '$app/paths';
-import { dropNotes, kept } from '#lib/note_list.ts';
+import { dropNotes, kept } from '#lib/notes/note_list.ts';
 import { dismiss, notify } from '#lib/notifications.svelte.ts';
-import { removalQueue, type RemovedNote } from '#lib/removals.ts';
+import { removalQueue, type RemovedNote } from '#lib/notes/removals.ts';
 import { safeAction } from '#lib/safe_action.ts';
 import type { Note } from '#lib/schemas/notes.ts';
 import { SvelteSet } from 'svelte/reactivity';
-import { removeNote, updateNote } from '../routes/api/notes.remote';
+import { removeNote, updateNote } from '#api/notes.remote.ts';
 
 // Notes go at once and come with an Undo, the server only hears of it once the toast ends
 

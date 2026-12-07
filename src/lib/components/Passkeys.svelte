@@ -1,7 +1,7 @@
 <script lang="ts">
     import { page } from '$app/state';
     import { unfold } from '#lib/motion.ts';
-    import { lockForPasskey } from '#lib/note_crypto.ts';
+    import { lockForPasskey } from '#lib/notes/note_crypto.ts';
     import { notify } from '#lib/notifications.svelte.ts';
     import { createPasskey, passkeyProblem, passkeysAvailable, passkeySecret } from '#lib/passkeys.ts';
     import { safeAction } from '#lib/safe_action.ts';
@@ -14,7 +14,7 @@
     import Button from '#lib/ui/Button.svelte';
     import { LockKeyholeOpen, Plus, Trash2 } from '@lucide/svelte';
     import { onMount } from 'svelte';
-    import { addPasskey, getPasskeys, removePasskey, setPasskeyNoteKey, startPasskey } from '../../routes/api/passkeys.remote';
+    import { addPasskey, getPasskeys, removePasskey, setPasskeyNoteKey, startPasskey } from '#api/passkeys.remote.ts';
 
     // Sign in without the password, and open locked notes where the device can
 

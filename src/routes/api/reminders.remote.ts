@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths';
-import { TEST_CHANNELS } from '#lib/reminders.ts';
+import { TEST_CHANNELS } from '#lib/reminders/reminders.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { idSchema } from '#lib/schemas/base.ts';
 import { reminderRuleSchema } from '#lib/schemas/reminders.ts';

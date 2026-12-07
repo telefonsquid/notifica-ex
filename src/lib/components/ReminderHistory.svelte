@@ -13,7 +13,7 @@
     import { Dialog } from 'bits-ui';
     import type { TransitionConfig } from 'svelte/transition';
     import { fade } from 'svelte/transition';
-    import { checkOffHistory, getHistory, setOccurrenceComment, setOccurrenceDone } from '../../routes/api/reminders.remote';
+    import { checkOffHistory, getHistory, setOccurrenceComment, setOccurrenceDone } from '#api/reminders.remote.ts';
 
     let args = $derived({ note: history.note.id, limit: history.limit })
     let list = $state<HTMLElement>()

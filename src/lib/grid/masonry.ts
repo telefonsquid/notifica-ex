@@ -1,4 +1,4 @@
-import { withoutLeaving } from '#lib/relayout.ts';
+import { withoutLeaving } from '#lib/grid/relayout.ts';
 import type { Attachment } from 'svelte/attachments';
 
 /*

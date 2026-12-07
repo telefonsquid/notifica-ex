@@ -5,9 +5,9 @@
     import Contacts from '#lib/components/Contacts.svelte';
     import GoogleImport from '#lib/components/GoogleImport.svelte';
     import Passkeys from '#lib/components/Passkeys.svelte';
-    import { androidApp } from '#lib/device_notifications.ts';
+    import { androidApp } from '#lib/reminders/device_notifications.ts';
     import { unfold } from '#lib/motion.ts';
-    import { relock } from '#lib/note_crypto.ts';
+    import { relock } from '#lib/notes/note_crypto.ts';
     import { notify } from '#lib/notifications.svelte.ts';
     import { safeAction } from '#lib/safe_action.ts';
     import type { User } from '#lib/schemas/users.ts';
@@ -16,7 +16,7 @@
     import Input from '#lib/ui/Input.svelte';
     import { Check, KeyRound, PenLine, Server } from '@lucide/svelte';
     import { onMount, untrack } from 'svelte';
-    import { changePassword, sendPasswordLink, updateProfile } from '../../routes/api/users.remote';
+    import { changePassword, sendPasswordLink, updateProfile } from '#api/users.remote.ts';
 
     // PROPS
     let { user }: { user: User } = $props()

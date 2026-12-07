@@ -1,5 +1,5 @@
-import { imagesIn } from '#lib/images.ts';
-import { sharedContent } from '#lib/notes.ts';
+import { imagesIn } from '#lib/notes/images.ts';
+import { sharedContent } from '#lib/notes/notes.ts';
 import type { NoteContent } from '#lib/schemas/notes.ts';
 
 // What other apps shared into the Android app

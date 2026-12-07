@@ -1,4 +1,4 @@
-import { parseTimestamp } from '#lib/reminders.ts';
+import { parseTimestamp } from '#lib/reminders/reminders.ts';
 
 const formats = new Map<string, Intl.DateTimeFormat>()
 

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { duration, easing, emerge, rise, unfold } from '#lib/motion.ts';
-    import { localWeekday } from '#lib/reminders.ts';
+    import { localWeekday } from '#lib/reminders/reminders.ts';
     import type { ReminderLimit } from '#lib/schemas/reminders.ts';
     import Button from '#lib/ui/Button.svelte';
     import Glider, { type GliderOption } from '#lib/ui/Glider.svelte';

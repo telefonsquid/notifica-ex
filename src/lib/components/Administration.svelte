@@ -6,7 +6,7 @@
     import { safeAction } from '#lib/safe_action.ts';
     import { onCollectionChange } from '#lib/realtime.ts';
     import { ChevronDown } from '@lucide/svelte';
-    import { getAdministration, saveDefaultLimits, saveUserLimits } from '../../routes/api/administration.remote';
+    import { getAdministration, saveDefaultLimits, saveUserLimits } from '#api/administration.remote.ts';
 
     // DATA
     let administration = $derived(await getAdministration())

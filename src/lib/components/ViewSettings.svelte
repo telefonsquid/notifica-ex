@@ -17,7 +17,7 @@
     import { ChevronDown, ChevronUp, Plus, Search, SlidersHorizontal, Trash2, X } from '@lucide/svelte';
     import { Popover } from 'bits-ui';
     import { flip } from 'svelte/animate';
-    import { createView, getViews, reorderViews, updateView } from '../../routes/api/views.remote';
+    import { createView, getViews, reorderViews, updateView } from '#api/views.remote.ts';
 
     // PROPS
     let {

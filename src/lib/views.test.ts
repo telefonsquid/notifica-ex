@@ -3,8 +3,8 @@ import type { Label, Note } from '#lib/schemas/notes.ts';
 import type { Reminder } from '#lib/schemas/reminders.ts';
 import { viewFilterSchema, viewSortSchema } from '#lib/schemas/views.ts';
 import { readFilter } from '#lib/server/views.ts';
-import { positionBetween, positionOf } from '#lib/note_position.ts';
-import { groupReminders } from '#lib/reminders.ts';
+import { positionBetween, positionOf } from '#lib/notes/note_position.ts';
+import { groupReminders } from '#lib/reminders/reminders.ts';
 import { countActive, countAdvancedOnly, defaultSort, emptyFilter, flipToggle, isToggled, matchesView, noteDefaults, sortNotes } from '#lib/views.ts';
 
 // A note as pocketbase returns it, with only what a test cares about changed

@@ -7,7 +7,7 @@
     import { safeAction } from '#lib/safe_action.ts';
     import type { Label } from '#lib/schemas/notes.ts';
     import type { View, ViewFilter, ViewSort } from '#lib/schemas/views.ts';
-    import { noteEditor } from '#lib/note_editor.svelte.ts';
+    import { noteEditor } from '#lib/notes/note_editor.svelte.ts';
     import { typing } from '#lib/overlays.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import RisoIcon from '#lib/ui/RisoIcon.svelte';
@@ -15,7 +15,7 @@
     import { ArrowUpDown, Check, ListFilter, Plus, Search, X } from '@lucide/svelte';
     import { Popover } from 'bits-ui';
     import { tick, untrack } from 'svelte';
-    import { createView, updateView } from '../../routes/api/views.remote';
+    import { createView, updateView } from '#api/views.remote.ts';
 
     // PROPS
     let {

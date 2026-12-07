@@ -7,7 +7,7 @@
     import Button from '#lib/ui/Button.svelte';
     import Logo from '#lib/ui/Logo.svelte';
     import { onMount, type Snippet } from 'svelte';
-    import { setPreference } from '../../routes/api/settings.remote';
+    import { setPreference } from '#api/settings.remote.ts';
 
     /*
         Shell of the logged out pages: logo, a short form and one button.

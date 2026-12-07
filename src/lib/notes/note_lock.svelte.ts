@@ -1,16 +1,16 @@
 import { invalidateAll } from '$app/navigation';
 import { page } from '$app/state';
-import { createLock, keyOf, openLock, openWithPasskey, seal, unseal } from '#lib/note_crypto.ts';
+import { createLock, keyOf, openLock, openWithPasskey, seal, unseal } from '#lib/notes/note_crypto.ts';
 import type { Note } from '#lib/schemas/notes.ts';
 import type { NoteLock } from '#lib/schemas/users.ts';
-import { kept } from '#lib/note_list.ts';
+import { kept } from '#lib/notes/note_list.ts';
 import { passkeyProblem, passkeysAvailable, passkeySecret } from '#lib/passkeys.ts';
 import { safeAction } from '#lib/safe_action.ts';
 import { askPassword } from '#lib/singletons/password.svelte.ts';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-import { lockNote, unlockNote } from '../routes/api/notes.remote';
-import { getPasskeys } from '../routes/api/passkeys.remote';
-import { startNoteLock } from '../routes/api/users.remote';
+import { lockNote, unlockNote } from '#api/notes.remote.ts';
+import { getPasskeys } from '#api/passkeys.remote.ts';
+import { startNoteLock } from '#api/users.remote.ts';
 
 /*
     The unlocked state of locked notes in this tab. Each note opens with its own password or passkey and stays

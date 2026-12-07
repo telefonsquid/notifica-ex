@@ -1,8 +1,8 @@
 import z from 'zod';
-import { contentOf } from '#lib/notes.ts';
+import { contentOf } from '#lib/notes/notes.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { idSchema } from '#lib/schemas/base.ts';
-import { keyOf } from '#lib/note_crypto.ts';
+import { keyOf } from '#lib/notes/note_crypto.ts';
 import { fileNameSchema, noteContentSchema, notePositionSchema, sealedSchema } from '#lib/schemas/notes.ts';
 import { error } from '@sveltejs/kit';
 import { collaboratorChanges, deleteRemindersOn, getAllNotesFor, ownLabels, removeFor, requireEditableNote, requireNote, requireOwnNote } from '#lib/server/note_access.ts';
@@ -12,10 +12,10 @@ import { insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
 import { unwrap } from '#lib/server/result.ts';
 import { command, query } from '#lib/server/remote_function_error_trace.ts';
 import { signedIn } from '#lib/server/signed_in.ts';
-import { getReminders } from './reminders.remote.ts';
+import { getReminders } from '#api/reminders.remote.ts';
 
 // NOTES ============================================================
-// Commands on one note answer with that note, #lib/note_list.ts puts it into the list | the whole list would weigh hundreds of KB per save
+// Commands on one note answer with that note, #lib/notes/note_list.ts puts it into the list | the whole list would weigh hundreds of KB per save
 export const getNotes = query(async () => {
 
     const me = signedIn()

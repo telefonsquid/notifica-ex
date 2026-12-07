@@ -1,6 +1,6 @@
-import { mergeNotes, type NoteEvent } from '#lib/notes.ts';
+import { mergeNotes, type NoteEvent } from '#lib/notes/notes.ts';
 import type { Note } from '#lib/schemas/notes.ts';
-import { getNotes } from '../routes/api/notes.remote';
+import { getNotes } from '#api/notes.remote.ts';
 
 /*
     The list of notes the page shows, patched in place. Reading it fresh would send every note again.

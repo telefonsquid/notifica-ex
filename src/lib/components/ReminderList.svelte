@@ -1,12 +1,12 @@
 <script lang="ts">
     import ReminderEditor from '#lib/components/ReminderEditor.svelte';
     import { appear, cssEasing, duration, morph, rise, sink, unfold } from '#lib/motion.ts';
-    import { NEW_REMINDER } from '#lib/reminders.ts';
+    import { NEW_REMINDER } from '#lib/reminders/reminders.ts';
     import type { Reminder } from '#lib/schemas/reminders.ts';
     import { safeAction } from '#lib/safe_action.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import { BellPlus, History } from '@lucide/svelte';
-    import { setReminderDone } from '../../routes/api/reminders.remote';
+    import { setReminderDone } from '#api/reminders.remote.ts';
 
     // PROPS
     let {

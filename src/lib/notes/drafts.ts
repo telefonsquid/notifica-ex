@@ -1,5 +1,5 @@
 import { LIMITS } from '#lib/schema_limits.ts';
-import { emptyNote } from '#lib/notes.ts';
+import { emptyNote } from '#lib/notes/notes.ts';
 import type { Note, NoteContent } from '#lib/schemas/notes.ts';
 
 /*

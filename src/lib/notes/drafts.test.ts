@@ -1,4 +1,4 @@
-import { afterSave, changedFields, fitted, holdSave, parseDraft, rescued, restoreOf, sameContent, saveOpenNotes } from '#lib/drafts.ts';
+import { afterSave, changedFields, fitted, holdSave, parseDraft, rescued, restoreOf, sameContent, saveOpenNotes } from '#lib/notes/drafts.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import type { Note, NoteContent } from '#lib/schemas/notes.ts';
 import { describe, expect, test } from 'bun:test';

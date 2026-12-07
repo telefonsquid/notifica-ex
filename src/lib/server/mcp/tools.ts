@@ -1,6 +1,6 @@
-import { tasksOf, toggleTask } from '#lib/markdown.ts';
-import { contentOf, freshDefaults } from '#lib/notes.ts';
-import { describeRule } from '#lib/reminders.ts';
+import { tasksOf, toggleTask } from '#lib/notes/markdown.ts';
+import { contentOf, freshDefaults } from '#lib/notes/notes.ts';
+import { describeRule } from '#lib/reminders/reminders.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { idSchema, limitedText } from '#lib/schemas/base.ts';
 import { fileNameSchema, labelNameSchema, noteColorSchema, noteContentSchema, type Label, type Note } from '#lib/schemas/notes.ts';

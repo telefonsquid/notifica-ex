@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { imageUrl } from '#lib/images.ts';
+    import { imageUrl } from '#lib/notes/images.ts';
     import { rise, unfold } from '#lib/motion.ts';
     import { showImages } from '#lib/singletons/image_viewer.svelte.ts';
     import { tip } from '#lib/tooltip.svelte.ts';

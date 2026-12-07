@@ -1,4 +1,4 @@
-import { fromBase64, toBase64 } from '#lib/note_crypto.ts';
+import { fromBase64, toBase64 } from '#lib/notes/note_crypto.ts';
 import type { PasskeyAnswer, PasskeyCreation, PasskeySummary } from '#lib/schemas/passkeys.ts';
 import type { PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialDescriptorJSON, PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/server';
 

@@ -7,18 +7,18 @@
     import NoteTabs from '#lib/components/NoteTabs.svelte';
     import Faces from '#lib/components/Faces.svelte';
     import ShareEditor from '#lib/components/ShareEditor.svelte';
-    import { imagesIn } from '#lib/images.ts';
+    import { imagesIn } from '#lib/notes/images.ts';
     import { IMAGE_TYPES } from '#lib/schema_limits.ts';
     import { longPress } from '#lib/long_press.ts';
-    import { sinkTask, toggleTask } from '#lib/markdown.ts';
+    import { sinkTask, toggleTask } from '#lib/notes/markdown.ts';
     import { appear, duration, glideRows, rowTops, unfold } from '#lib/motion.ts';
-    import { noteEditor } from '#lib/note_editor.svelte.ts';
-    import { NoteExtras } from '#lib/note_extras.svelte.ts';
-    import { kept } from '#lib/note_list.ts';
-    import { holdKey, lost, sealBody } from '#lib/note_lock.svelte.ts';
-    import { NoteSession } from '#lib/note_session.svelte.ts';
-    import { offerArchiveUndo } from '#lib/note_removal.ts';
-    import { archiveChange } from '#lib/notes.ts';
+    import { noteEditor } from '#lib/notes/note_editor.svelte.ts';
+    import { NoteExtras } from '#lib/notes/note_extras.svelte.ts';
+    import { kept } from '#lib/notes/note_list.ts';
+    import { holdKey, lost, sealBody } from '#lib/notes/note_lock.svelte.ts';
+    import { NoteSession } from '#lib/notes/note_session.svelte.ts';
+    import { offerArchiveUndo } from '#lib/notes/note_removal.ts';
+    import { archiveChange } from '#lib/notes/notes.ts';
     import { closeOnOutside } from '#lib/overlays.ts';
     import { autoColorOrder, shownColor } from '#lib/auto_colors.ts';
     import { safeAction } from '#lib/safe_action.ts';
@@ -30,7 +30,7 @@
     import Markdown from '#lib/ui/Markdown.svelte';
     import { Archive, ArchiveRestore, Check, ImagePlus, Lock, LockKeyhole, LockOpen, LogOut, Paperclip, Pin, Trash2 } from '@lucide/svelte';
     import { untrack } from 'svelte';
-    import { updateNote } from '../../routes/api/notes.remote';
+    import { updateNote } from '#api/notes.remote.ts';
 
     /*
         One note, closed as a card in the grid or open for editing. Opening keeps every element
@@ -558,7 +558,7 @@
         .select-mark:not(.selected) { display: none; }
     }
 
-    /* RESIZING | the card fills the box that glides to its new size, see glide() in #lib/relayout.ts */
+    /* RESIZING | the card fills the box that glides to its new size, see glide() in #lib/grid/relayout.ts */
     .note:global([data-resizing]) .card {
         height: 100%;
         overflow: clip;

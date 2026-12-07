@@ -7,7 +7,7 @@
     import { hasShare } from '#lib/android_share.ts';
     import ReminderHistory from '#lib/components/ReminderHistory.svelte'
     import Rail from '#lib/components/Rail.svelte'
-    import { followAppPause, startDeviceNotifications } from '#lib/device_notifications.ts'
+    import { followAppPause, startDeviceNotifications } from '#lib/reminders/device_notifications.ts'
     import { safeAction } from '#lib/safe_action.ts';
     import { connectRealtime, onRecordChange } from '#lib/realtime.ts'
     import { onDestroy, onMount } from 'svelte'

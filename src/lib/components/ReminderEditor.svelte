@@ -1,6 +1,6 @@
 <script lang="ts">
     import { now } from '#lib/clock.svelte.ts';
-    import { describeRule, isCounted, isOpenTask, localWeekday, normalizeRule, parseTimestamp, UNITS } from '#lib/reminders.ts';
+    import { describeRule, isCounted, isOpenTask, localWeekday, normalizeRule, parseTimestamp, UNITS } from '#lib/reminders/reminders.ts';
     import { safeAction } from '#lib/safe_action.ts';
     import { formatAgo, formatDistance, formatMoment, toLocalInput } from '#lib/time_format.ts';
     import type { Reminder, ReminderLimit, ReminderRepeat, Weekday } from '#lib/schemas/reminders.ts';
@@ -13,7 +13,7 @@
     import NumberField from '#lib/ui/NumberField.svelte';
     import { Bell, BellPlus, CalendarCheck, Check, SlidersHorizontal, Square, SquareCheckBig, Trash2, X } from '@lucide/svelte';
     import { untrack, type Snippet } from 'svelte';
-    import { addReminder, completeReminderEarly, removeReminder, updateReminder } from '../../routes/api/reminders.remote';
+    import { addReminder, completeReminderEarly, removeReminder, updateReminder } from '#api/reminders.remote.ts';
 
     // PROPS
     let {

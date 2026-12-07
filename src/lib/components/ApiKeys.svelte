@@ -11,7 +11,7 @@
     import Button from '#lib/ui/Button.svelte';
     import Glider from '#lib/ui/Glider.svelte';
     import { Copy, Plus, Trash2, X } from '@lucide/svelte';
-    import { createApiKey, getApiKeys, revokeApiKey } from '../../routes/api/api_keys.remote';
+    import { createApiKey, getApiKeys, revokeApiKey } from '#api/api_keys.remote.ts';
 
     // Keys an AI uses to reach this account through the MCP server
 

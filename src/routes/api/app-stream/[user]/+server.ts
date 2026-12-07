@@ -1,4 +1,4 @@
-import { pbTime } from '#lib/reminders.ts';
+import { pbTime } from '#lib/reminders/reminders.ts';
 import { streamFor } from '#lib/server/app_stream.ts';
 import { keyHolder } from '#lib/server/stream_key.ts';
 import { getOccurrencesSince } from '#lib/server/occurrences.ts';

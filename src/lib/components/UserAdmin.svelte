@@ -10,7 +10,7 @@
     import InlineInput from '#lib/ui/InlineInput.svelte'
     import Input from '#lib/ui/Input.svelte'
     import { KeyRound, RotateCcw, Send, Trash2, UserX } from '@lucide/svelte'
-    import { deleteUser, getUsers, inviteUser, sendPasswordLink, setUserState, updateUser } from '../../routes/api/users.remote';
+    import { deleteUser, getUsers, inviteUser, sendPasswordLink, setUserState, updateUser } from '#api/users.remote.ts';
 
     // PROPS
     let { userId }: { userId: string } = $props();   // the acting admin, locked against changing their own role

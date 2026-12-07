@@ -1,11 +1,11 @@
 import type { User } from '#lib/schemas/users.ts';
 import { hasPermission } from '#lib/user.ts';
-import { getAdministration } from '../routes/api/administration.remote';
-import { getLabels } from '../routes/api/labels.remote';
-import { getNotes } from '../routes/api/notes.remote';
-import { getReminders } from '../routes/api/reminders.remote';
-import { getPeople, getUsers } from '../routes/api/users.remote';
-import { getViews } from '../routes/api/views.remote';
+import { getAdministration } from '#api/administration.remote.ts';
+import { getLabels } from '#api/labels.remote.ts';
+import { getNotes } from '#api/notes.remote.ts';
+import { getReminders } from '#api/reminders.remote.ts';
+import { getPeople, getUsers } from '#api/users.remote.ts';
+import { getViews } from '#api/views.remote.ts';
 
 /*
     The queries each page awaits before it can show. The root layout fetches them before the view transition

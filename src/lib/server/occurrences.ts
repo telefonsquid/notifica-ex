@@ -1,4 +1,4 @@
-import { describeRule, occurrenceAfter, parseTimestamp, pbTime } from '#lib/reminders.ts';
+import { describeRule, occurrenceAfter, parseTimestamp, pbTime } from '#lib/reminders/reminders.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import type { Occurrence, Reminder } from '#lib/schemas/reminders.ts';
 import { dismiss } from '#lib/server/app_stream.ts';

@@ -68,7 +68,7 @@ Inside the card. Each `save()` chains on the last, reads `draft` when its turn c
 
 ## Draft backup
 
-`src/lib/drafts.ts`, `src/lib/draft_restore.ts`. An entry in `localStorage` under `note-draft:<key>`.
+`src/lib/notes/drafts.ts`, `src/lib/notes/draft_restore.ts`. An entry in `localStorage` under `note-draft:<key>`.
 
 | State | Means |
 |---|---|
@@ -125,7 +125,7 @@ Invariants:
 | Sent on leave | new page load | Notes stay hidden for that page |
 | Sent on leave | page comes back from bfcache | Notes stay hidden, toast goes |
 
-Archive has no state of its own: `archiveChange()` in `#lib/notes.ts` sets it and unpins, `offerArchiveUndo` stores at once, Undo writes the old `archived` and `pinned` back.
+Archive has no state of its own: `archiveChange()` in `#lib/notes/notes.ts` sets it and unpins, `offerArchiveUndo` stores at once, Undo writes the old `archived` and `pinned` back.
 
 ## Sharing membership
 
@@ -171,7 +171,7 @@ Invariants: access through `linked` holds only while `linkMode` is set (the Pock
 
 ## Note lock
 
-`notes.sealed` on the note, `users.noteLock` on the account, `src/lib/note_lock.svelte.ts` in the browser.
+`notes.sealed` on the note, `users.noteLock` on the account, `src/lib/notes/note_lock.svelte.ts` in the browser.
 
 | State | Means |
 |---|---|
@@ -211,7 +211,7 @@ The account key in memory of one tab (`state` in `note_lock.svelte.ts`) and the 
 
 ## Reminder
 
-`src/lib/server/reminders.ts`, `src/lib/reminders.ts`. Held by `next`.
+`src/lib/server/reminders.ts`, `src/lib/reminders/reminders.ts`. Held by `next`.
 
 | State | `next` | Means |
 |---|---|---|
@@ -468,7 +468,7 @@ Invariant: logout always reaches the login page when the server answered, unsave
 
 ## Card window
 
-`#lib/card_window.svelte.ts`. Each card above `CARD_WINDOW_FROM` notes is Near (real card) or Far (empty box of its last height). An open card, a selected one and anything being dragged stay Near.
+`#lib/grid/card_window.svelte.ts`. Each card above `CARD_WINDOW_FROM` notes is Near (real card) or Far (empty box of its last height). An open card, a selected one and anything being dragged stay Near.
 
 ---
 
