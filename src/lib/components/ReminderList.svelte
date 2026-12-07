@@ -74,10 +74,10 @@
 
 {#snippet addButton()}
     {#if !adding}
-        <button class="icon-button shrink-0" aria-label="Reminder history" onclick={(event) => onhistory(event.currentTarget)} in:drift|global out:leave {@attach tip('History')}>
+        <button class="slot-history icon-button" aria-label="Reminder history" onclick={(event) => onhistory(event.currentTarget)} in:drift|global out:leave {@attach tip('History')}>
             <History class="size-4" />
         </button>
-        <button class="open-only icon-button -mr-2 shrink-0" aria-label="Add reminder" onclick={() => adding = true} in:drift|global out:leave {@attach tip('Add reminder')}>
+        <button class="slot-add open-only icon-button" aria-label="Add reminder" onclick={() => adding = true} in:drift|global out:leave {@attach tip('Add reminder')}>
             <BellPlus class="size-4" />
         </button>
     {/if}
@@ -86,7 +86,7 @@
 <!-- BAND | a darker strip across the bottom of the card, the shade follows the note color | its height morphs around every swap inside -->
 {#if reminders.length || editable}
     <footer class={['band -mx-card mt-auto -mb-card flex flex-col px-card py-1 text-ink-muted', !editable && 'pointer-events-none', !reminders.length && 'open-only']} in:drift out:unfold {@attach morph(timing)}>
-        <div class="flex shrink-0 flex-col">
+        <div class={['rows', editable && '-mr-2']}>
             {#each reminders as reminder, index (reminder.id)}
                 <ReminderEditor
                     {reminder}
@@ -109,6 +109,21 @@
 {/if}
 
 <style>
+    /* ROWS | every line and form lays its buttons into these named columns, an unused one takes no room */
+    .rows {
+        display: grid;
+        grid-template-columns: [main] minmax(0, 1fr) [lead] auto [early] auto [remove] auto [history] auto [add] auto;
+        container: reminders / inline-size;
+    }
+
+    .slot-history {
+        grid-column: history;
+    }
+
+    .slot-add {
+        grid-column: add;
+    }
+
     .band {
         border-bottom-left-radius: calc(var(--layout-radius-card) - 1px);
         border-bottom-right-radius: calc(var(--layout-radius-card) - 1px);
