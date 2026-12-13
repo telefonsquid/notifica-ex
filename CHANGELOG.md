@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 · 2026-12-13
+
+- moved lib modules into grid, notes, import and reminders folders
+- added the #api import alias
+- reminder buttons now line up across rows
+- added note stacks
+- phones move cards in an arrange mode
+- selection bar actions are picked in settings
+- the bar's colour button is the rainbow picker
+- added the svelte mcp config
+- made gradlew executable
+
 ## 0.4.7 · 2026-12-06
 
 - floating notes on phones now hang from the top of the visible screen and follow the keyboard
