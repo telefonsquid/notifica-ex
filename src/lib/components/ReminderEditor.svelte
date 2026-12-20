@@ -251,7 +251,7 @@
     <!-- LINE | the Done button pulses while a task waits to be checked off -->
     {@const due = isOpenTask(reminder)}
     <div class={['row line min-h-9', due && 'due', !editable && 'quiet']} in:enter|global>
-        <button class={['type-meta flex min-w-0 items-center gap-2 pr-2 text-left', editable ? 'hover:text-ink' : 'pointer-events-none']} tabindex={editable ? 0 : -1} aria-label={`Edit reminder ${describeRule(reminder)}`} onclick={() => open = true}>
+        <button class={['text type-meta flex min-w-0 items-center gap-2 pr-2 text-left', editable ? 'hover:text-ink' : 'pointer-events-none']} tabindex={editable ? 0 : -1} aria-label={`Edit reminder ${describeRule(reminder)}`} onclick={() => open = true}>
             {#if reminder.task}<SquareCheckBig class="size-3.5 shrink-0" />{:else}<Bell class="size-3.5 shrink-0" />{/if}
             <span class="summary truncate">{summary(reminder)}</span>
             <!-- An unchecked task counts from its oldest open time, not the next one -->
@@ -303,15 +303,15 @@
     }
 
     /* NARROW CARD | beside the Done pill the rule would shrink to a letter, so only the time waited stays, short on the narrowest */
-    .line.due.quiet {
-        container-type: inline-size;
+    .line.due.quiet > .text {
+        container-type: inline-size;     /* not on the line, containment ends its subgrid */
     }
 
     .ago-short {
         display: none;
     }
 
-    @container (width < 18rem) {
+    @container (width < 14rem) {
         .summary {
             display: none;
         }
@@ -321,7 +321,7 @@
         }
     }
 
-    @container (width < 12rem) {
+    @container (width < 8rem) {
         .ago {
             display: none;
         }
@@ -343,15 +343,15 @@
         grid-column: 1 / -1;
     }
 
-    .slot-lead,
+    .row > :global(.slot-lead),
     .slot-early,
     .slot-remove,
     .slot-save {
         justify-self: end;
     }
 
-    .slot-lead {
-        grid-column: lead;
+    .row > :global(.slot-lead) {
+        grid-column: lead;     /* global so it reaches DoneButton */
     }
 
     .slot-early {
