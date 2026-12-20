@@ -71,7 +71,17 @@ const applyPreferences = (async ({ event, resolve }) => {
 
 }) satisfies Handle
 
-export const handle = sequence(authenticate, applyPreferences)
+const keepPagesFresh = (async ({ event, resolve }) => {
+    const response = await resolve(event)
+
+    // NEVER STORE A PAGE | a restarted browser brings tabs back from its cache, with the notes and reminders of back then
+    if(response.headers.get('content-type')?.startsWith('text/html')) response.headers.set('cache-control', 'private, no-store')
+
+    return response
+
+}) satisfies Handle
+
+export const handle = sequence(authenticate, applyPreferences, keepPagesFresh)
 
 
 

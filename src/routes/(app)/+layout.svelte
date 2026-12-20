@@ -9,7 +9,7 @@
     import Rail from '#lib/components/Rail.svelte'
     import { followAppPause, startDeviceNotifications } from '#lib/reminders/device_notifications.ts'
     import { safeAction } from '#lib/safe_action.ts';
-    import { connectRealtime, onRecordChange } from '#lib/realtime.ts'
+    import { connectRealtime, onRecordChange, renewToken } from '#lib/realtime.ts'
     import { onDestroy, onMount } from 'svelte'
     import type { LayoutProps } from './$types';
 
@@ -18,6 +18,7 @@
 
     // REALTIME CONNECTION | set up during init, child pages subscribe as soon as they mount
     if (browser && data.realtimeToken) onDestroy(connectRealtime(data.realtimeToken));
+    $effect(() => { if (data.realtimeToken) renewToken(data.realtimeToken) });
 
     // DEVICE NOTIFICATIONS | the Android app gets its stream address, a renewed browser subscription gets told
     onMount(() => { safeAction(startDeviceNotifications(data.user.id)); });

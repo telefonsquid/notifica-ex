@@ -430,7 +430,18 @@ Invariant: logout always reaches the login page when the server answered, unsave
 
 ## Realtime connection
 
-`src/lib/realtime.ts`. Disconnected, Connected, Reconnected (invalidates everything once). `connectedOnce` tells first from later. Bursts coalesce, `onCollectionChange` waits while `busy.actions` is above zero, so an answer from a command can't be overwritten by its own older event.
+`src/lib/realtime.ts`. Every connect after a gap reloads the data once, `missedEvents` tells it from the first.
+
+| From | Event | To |
+|---|---|---|
+| Disconnected | `connectRealtime()` from the `(app)` layout | Connecting |
+| Connecting | `PB_CONNECT` | Connected, data reloads if `missedEvents` |
+| Connecting | connection fails, the first one included | Connecting, retried until it works |
+| Connected | connection drops | Connecting |
+| Any | tab shown or device awake after more than a minute, page back from bfcache, `online`, session token renewed | Connecting, `missedEvents` set |
+| Any | logout, layout gone | Disconnected |
+
+A connection cut during sleep still looks open, so waking never trusts the old one. Bursts coalesce, `onCollectionChange` waits while `busy.actions` is above zero, so an answer from a command can't be overwritten by its own older event.
 
 ## Bootstrap
 

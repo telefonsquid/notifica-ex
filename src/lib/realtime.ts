@@ -1,4 +1,4 @@
-import { invalidateAll } from '$app/navigation';
+import { refreshAll } from '$app/navigation';
 import { pb } from '#lib/pocketbase.ts';
 import { busy } from '#lib/singletons/busy.svelte.ts';
 import type { Collection } from '#lib/schemas/collections.ts';
@@ -13,7 +13,10 @@ import type { RecordModel, RecordSubscription } from 'pocketbase';
 
 
 // CONNECTION ====================================================================================================
-let connectedOnce = false
+const LOOK_EVERY = 10_000
+const ASLEEP_AFTER = 60_000
+
+let missedEvents = false
 
 // CONNECT | call with the token from the root layout data, returns the disconnect
 export function connectRealtime(token: string): () => void {
@@ -21,11 +24,19 @@ export function connectRealtime(token: string): () => void {
 
     // RELOAD DATA AFTER A RECONNECT | events sent while offline are lost
     const resync = pb.realtime.subscribe('PB_CONNECT', () => {
-        if(connectedOnce) invalidateAll()
-        connectedOnce = true
+        if(missedEvents) refreshAll()
+        missedEvents = true // Any later connect follows a gap
     })
 
+    // FIRST CONNECT FAILED | a tab restored before the network is up
+    let stopped = false
+    resync.catch(() => { if(!stopped) reconnect() })
+
+    const stopWatching = watchSleep()
+
     return () => {
+        stopped = true
+        stopWatching()
         resync.then((unsubscribe) => unsubscribe()).catch(() => {})
         disconnectRealtime()
     }
@@ -35,7 +46,50 @@ export function connectRealtime(token: string): () => void {
 export function disconnectRealtime(){
     pb.realtime.unsubscribe().catch(() => {})
     pb.authStore.clear()
-    connectedOnce = false
+    missedEvents = false
+}
+
+// RENEW TOKEN | the session got a new one, PocketBase sends nothing to a connection made with an expired one
+export function renewToken(token: string){
+    if(token === pb.authStore.token) return
+
+    pb.authStore.save(token, null)
+    reconnect()
+}
+
+// RECONNECT | PB_CONNECT reloads the data once it is through
+function reconnect(){
+    missedEvents = true
+    pb.realtime['reconnectAttempts'] = 1 // At zero the SDK gives up after one failed try
+    pb.realtime['initConnect']()
+}
+
+// WATCH SLEEP | a connection cut while the tab or the device slept still looks open, so a fresh one replaces it
+function watchSleep(): () => void {
+    let lastSeen = Date.now()
+
+    const look = () => {
+        if(document.hidden) return
+
+        const away = Date.now() - lastSeen
+        lastSeen = Date.now()
+        if(away > ASLEEP_AFTER) reconnect()
+    }
+
+    const restored = (event: PageTransitionEvent) => { if(event.persisted) reconnect() }
+
+    // A device sleeping with the tab in view only shows as a gap between two looks
+    const timer = setInterval(look, LOOK_EVERY)
+    document.addEventListener('visibilitychange', look)
+    window.addEventListener('pageshow', restored)
+    window.addEventListener('online', reconnect)
+
+    return () => {
+        clearInterval(timer)
+        document.removeEventListener('visibilitychange', look)
+        window.removeEventListener('pageshow', restored)
+        window.removeEventListener('online', reconnect)
+    }
 }
 
 
@@ -51,7 +105,8 @@ export function onRecordChange<T extends RecordModel = RecordModel>(
     let cancelled = false
 
     // Subscribing is async, the cleanup may run before it finished
-    pb.collection(collection).subscribe<T>(topic, callback)
+    // After a failed first connect the SDK keeps the subscription but hands out no unsubscribe
+    pb.collection(collection).subscribe<T>(topic, (event) => { if(!cancelled) callback(event) })
         .then((fn) => {
             if(cancelled) fn().catch(() => {})
             else unsubscribe = fn

@@ -92,7 +92,7 @@ Colours are stored as names from `NOTE_COLORS`, see the `theming` skill.
 
 ## Realtime
 
-The root layout hands the auth token to the browser (the cookie stays httpOnly), the `(app)` layout connects once. Pages subscribe with `onCollectionChange()` from `#lib/realtime.ts` (bursts coalesce, the third argument marks events the page already shows, the callback gets the others) and react with `query().refresh()` for remote queries, `invalidateAll()` for load data. After a reconnect everything is invalidated once.
+The root layout hands the auth token to the browser (the cookie stays httpOnly), the `(app)` layout connects once. Pages subscribe with `onCollectionChange()` from `#lib/realtime.ts` (bursts coalesce, the third argument marks events the page already shows, the callback gets the others) and react with `query().refresh()` for remote queries, `invalidateAll()` for load data. After a reconnect everything reloads once. A tab or device back from more than a minute of sleep always reconnects (`watchSleep()`), the old connection looks open but may be dead. Pages are sent with `no-store` (`hooks.server.ts`), else Firefox restores a tab from its cache after a restart, with the data of back then. States: [Realtime connection](../../../docs/state-machines.md#realtime-connection).
 
 Notes are the exception, with 500 of them a refresh weighs 270 KB: commands answer with their one note and `kept()` from `#lib/notes/note_list.ts` merges it into `getNotes()`, realtime events go in the same way through `keepEvents()`. Whatever isn't about one note (deleting a label, leaving) still refreshes.
 
