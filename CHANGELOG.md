@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 · 2026-12-20
+
+- fixed the done pill's column and when narrow cards shorten a reminder
+- tabs waking from sleep reconnect and reload their data
+- restarted browsers no longer restore an old copy of the page
+
 ## 0.5.0 · 2026-12-13
 
 - moved lib modules into grid, notes, import and reminders folders
