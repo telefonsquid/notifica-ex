@@ -19,7 +19,7 @@ Contents: [Notes](#notes) · [Reminders](#reminders) · [Accounts and connection
 
 ## Note card
 
-Implicit, in `src/lib/components/Note.svelte`. Held by `open` (prop), `id`, `draft`, `saved`, `savedAt`, `deleted`, `leaving`.
+Implicit, in `src/lib/notes/note_session.svelte.ts`, shown by `src/lib/components/Note.svelte`. Held by `open` (prop), `id`, `draft`, `saved`, `savedAt`, `deleted`, `leaving`.
 
 | State | Means |
 |---|---|
@@ -98,7 +98,7 @@ Invariants:
 
 ## Note removal
 
-`src/lib/deletions.ts`. One per delete press, holding one or more notes.
+`src/lib/notes/note_removal.ts`, the waiting list in `src/lib/notes/removals.ts`. One per delete press, holding one or more notes.
 
 | State | Means |
 |---|---|
@@ -506,7 +506,7 @@ A connection cut during sleep still looks open, so waking never trusts the old o
 
 ## Card window
 
-`#lib/grid/card_window.svelte.ts`. Each card above `CARD_WINDOW_FROM` notes is Near (real card) or Far (empty box of its last height). An open card, a selected one and anything being dragged stay Near.
+`#lib/grid/card_window.svelte.ts`. Each card above `CARD_WINDOW_FROM` notes is Near (real card) or Far (empty box of its last height). An open card and the first `CARDS_ALWAYS_SHOWN` are always real cards.
 
 ---
 

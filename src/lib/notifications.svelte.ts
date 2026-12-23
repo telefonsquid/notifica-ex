@@ -1,4 +1,3 @@
-// TYPES
 type NotificationType = 'success' | 'error' | 'info'
 
 type NotificationAction = {

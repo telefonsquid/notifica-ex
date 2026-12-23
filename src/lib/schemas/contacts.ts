@@ -1,7 +1,5 @@
 import type { RecordModel } from '#lib/schemas/base.ts';
 
-// CONTACTS ===================================================================
-
 // A link one person hands out, whoever opens it becomes a contact of both
 export type Invite = RecordModel & {
     owner: string;

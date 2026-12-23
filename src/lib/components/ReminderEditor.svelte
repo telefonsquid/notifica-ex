@@ -216,7 +216,6 @@
             </div>
         </div>
 
-        <!-- BUTTONS -->
         {#if repeat !== 'never'}
             <button type="button" class={['slot-lead icon-button relative', tuned && 'text-accent']} aria-label="Advanced" aria-haspopup="dialog" bind:this={advancedButton} onclick={() => advanced = true} transition:widen {@attach tip('Advanced')}>
                 <SlidersHorizontal class="size-4" />

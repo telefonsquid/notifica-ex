@@ -2,7 +2,6 @@ import { LIMITS } from '#lib/schema_limits.ts';
 import { idSchema, limitedText, type RecordModel } from '#lib/schemas/base.ts';
 import z from 'zod';
 
-// STACKS ===================================================================
 // Empty shows as Stack
 export const stackNameSchema = limitedText('Stack name', LIMITS.STACK_NAME).trim();
 

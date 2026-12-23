@@ -17,7 +17,7 @@ description: Reminder recurrence model, timezones, the per minute scheduler, ntf
 
 ## Shared logic `#lib/reminders/reminders.ts`
 
-Runs on server and client: `occurrenceAfter()` computes the next occurrence, `parseTimestamp()`, `describeRule()` for the UI line, `WEEKDAYS`, `UNITS`, timezone helpers that cache one formatter per zone. Any recurrence change goes here so both sides agree.
+Runs on server and client: `occurrenceAfter()` computes the next occurrence, `describeRule()` for the UI line, `WEEKDAYS`, `UNITS`, timezone helpers that cache one formatter per zone. Any recurrence change goes here so both sides agree.
 
 ## Scheduler
 

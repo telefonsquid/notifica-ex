@@ -1,4 +1,3 @@
-// IMPORTS
 import { command as kitCommand, getRequestEvent, query as kitQuery } from '$app/server'
 import type { RequestEvent } from '@sveltejs/kit'
 
@@ -9,7 +8,6 @@ import type { RequestEvent } from '@sveltejs/kit'
 
 
 
-// TYPES
 type IssuePathSegment = PropertyKey | { readonly key: PropertyKey }
 type StandardIssue = { readonly message?: string, readonly path?: readonly IssuePathSegment[] }
 type StandardResult = { readonly issues?: readonly StandardIssue[] }

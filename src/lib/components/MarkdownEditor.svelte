@@ -51,7 +51,7 @@
         ]
     ]
 
-    // LIST ITEMS | a handle on the left drags the item through sortable(), its neighbours glide aside
+    // LIST ITEMS | a handle at the right end drags the item through sortable(), its neighbours glide aside
     // The drag styles the rows itself, the editor must not read them back as edits
     const draggingStyle = (mutation: ViewMutationRecord, node: Node) => mutation.type === 'attributes' && mutation.target === node && ['style', 'data-lifted', 'data-sorting', 'data-drop'].includes(mutation.attributeName ?? '')
 

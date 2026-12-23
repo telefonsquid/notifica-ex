@@ -40,7 +40,6 @@
     })
 </script>
 
-<!-- NAVIGATION -->
 <Rail />
 
 <!-- CONTENT | clipped so the dim around a floating note can't widen the page, the phone would pan into the empty space -->

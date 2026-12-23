@@ -303,7 +303,6 @@ export class NoteDrag {
             await safeAction(reorderStack({ id: fanned, notes: members }))
         }
 
-        // POSITION | between the neighbours it landed beside
         else {
             const { pinnedFirst, direction } = this.#page.sort()
             const neighbour = (other: Note | undefined) => other && (!pinnedFirst || other.pinned === note.pinned) ? other : undefined

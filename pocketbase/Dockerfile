@@ -2,7 +2,7 @@ FROM alpine:3.24.1
 
 ARG PB_VERSION=0.40.6
 
-# Shown on the About page through pb_hooks/about.pb.js
+# Shown on the About page through cronjobs/about.pb.js
 ENV PB_VERSION=${PB_VERSION}
 
 RUN apk add --no-cache \
@@ -18,7 +18,6 @@ RUN for attempt in 1 2 3 4 5; do \
     && unzip /tmp/pb.zip -d /pb/ \
     && rm /tmp/pb.zip
 
-# add cronjobs
 COPY ./cronjobs /pb/pb_hooks
 
 # create the superuser before serving
@@ -27,5 +26,4 @@ RUN chmod +x /pb/entrypoint.sh
 
 EXPOSE 8080
 
-# start PocketBase
 ENTRYPOINT ["/pb/entrypoint.sh"]

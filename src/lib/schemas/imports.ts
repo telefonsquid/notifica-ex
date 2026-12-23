@@ -4,8 +4,6 @@ import { labelNameSchema, noteContentSchema, notePositionSchema } from '#lib/sch
 import { reminderRuleSchema } from '#lib/schemas/reminders.ts';
 import z from 'zod';
 
-// IMPORTS ====================================================================
-
 // Labels come by name, the server finds or makes them
 export type ImportedNote = z.input<typeof importedNoteSchema>;
 export const importedNoteSchema = noteContentSchema.omit({ labels: true }).extend({

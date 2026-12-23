@@ -46,7 +46,6 @@ export async function run<T>(query: (pb: PocketBase) => Promise<T>): Promise<Res
 
 // GENERIC FUNCTIONS =====================================================================
 
-// GET
 export async function getOne<K extends keyof CollectionMap>(collectionName: K, id: string, options?: FetchOptions) {
     return run((pb) => pb.collection(collectionName).getOne(id, options) as Promise<CollectionMap[K]>)
 }
@@ -55,17 +54,14 @@ export async function getAll<K extends keyof CollectionMap>(collectionName: K, o
     return run((pb) => pb.collection(collectionName).getFullList(options) as Promise<CollectionMap[K][]>)
 }
 
-// INSERT
 export async function insertOnePartial<K extends keyof CollectionMap>(collectionName: K, item: Partial<CollectionMap[K]>) {
     return run((pb) => pb.collection(collectionName).create(item) as Promise<CollectionMap[K]>)
 }
 
-// DELETE
 export async function deleteOne<K extends keyof CollectionMap>(collectionName: K, id: string) {
     return run((pb) => pb.collection(collectionName).delete(id) as Promise<boolean>)
 }
 
-// UPDATE
 export async function updateOnePartial<K extends keyof CollectionMap>(collectionName: K, id: string, item: Partial<CollectionMap[K]>) {
     return run((pb) => pb.collection(collectionName).update(id, item) as Promise<CollectionMap[K]>)
 }

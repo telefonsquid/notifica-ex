@@ -3,7 +3,6 @@ import { idSchema, limitedText, type RecordModel } from '#lib/schemas/base.ts';
 import { base64url, loginInputSchema } from '#lib/schemas/users.ts';
 import z from 'zod';
 
-// PASSKEYS ===================================================================
 const encoded = (label: string, max: number) => limitedText(label, max).regex(/^[\w-]+$/, `${label} is malformed.`)
 const credential = encoded('Passkey', LIMITS.PASSKEY_CREDENTIAL).min(1)
 const answerPart = encoded('Passkey answer', LIMITS.PASSKEY_ANSWER)

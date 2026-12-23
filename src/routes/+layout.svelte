@@ -59,29 +59,15 @@
     })
 </script>
 
-<!-- CONTENT -->
 {@render children()}
 
 <!-- STATUS BAR | content scrolls under it in the Android app, zero high in a browser -->
 <div class="pointer-events-none fixed inset-x-0 top-0 z-[35] h-[env(safe-area-inset-top)] bg-canvas"></div>
 
-<!-- SERVER DOWN -->
 <ServerBanner />
-
-<!-- NAVIGATION PROGRESS -->
 <NavigationProgress />
-
-<!-- TOASTER -->
 <Toaster />
-
-<!-- TOOLTIP -->
 <Tooltip />
-
-<!-- CONFIRM DIALOG -->
 <ConfirmDialog />
-
-<!-- PASSWORD DIALOG -->
 <PasswordDialog />
-
-<!-- IMAGE VIEWER -->
 <ImageViewer />

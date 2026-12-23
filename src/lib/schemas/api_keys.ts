@@ -2,8 +2,6 @@ import { LIMITS } from '#lib/schema_limits.ts';
 import { limitedText, type RecordModel } from '#lib/schemas/base.ts';
 import z from 'zod';
 
-// API KEYS ===================================================================
-
 // Read only keys can look but never change anything
 export const API_KEY_SCOPES = ['read', 'write'] as const
 export type ApiKeyScope = typeof API_KEY_SCOPES[number]

@@ -135,7 +135,6 @@
                                 {/if}
                             </div>
 
-                            <!-- FOOTER -->
                             <div class="flex items-center gap-2 p-card pt-4" in:follow={{ index: 2 }}>
                                 {#if recurring}
                                     <span transition:fade={{ duration: duration('fast') }}><Button style="ghost" icon={Plus} onclick={add}>Add rule</Button></span>

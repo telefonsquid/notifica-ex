@@ -7,7 +7,6 @@ let authPromise: Promise<PocketBase> | null = null;
 
 export async function getPbAdminConnection(): Promise<PocketBase> {
 
-    // PB ALREADY INITIALIZED
     if(adminPb?.authStore.isValid){ return adminPb; }
 
     // ANOTHER REQUEST ALREADY AUTHENTICATING

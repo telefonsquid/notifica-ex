@@ -1,4 +1,3 @@
-// IMPORTS
 import { INTERNAL_POCKETBASE_URL } from '$app/env/private'
 import { readPreferences } from '#lib/preferences.ts'
 import type { User } from '#lib/schemas/users.ts';
@@ -11,13 +10,10 @@ const REFRESH_BEFORE = 2 * 24 * 60 * 60
 
 const authenticate = (async ({ event, resolve }) => {
 
-    // RECREATE POCKETBASE OBJECT ON EVERY REQUEST
     event.locals.pb = new PocketBase(INTERNAL_POCKETBASE_URL) // holds no connection, only what is needed to make requests, so it is cheap
 
-    // LOAD STORED DATA FROM COOKIE IF IT EXISTS
     event.locals.pb.authStore.loadFromCookie(event.request.headers.get('cookie') || '')
 
-    // REMEMBER LOGIN STATE BEFORE REQUEST RESOLVE
     const wasAuthenticated = event.locals.pb.authStore.isValid
 
     // VERIFY THE COOKIE WITH POCKETBASE, ITS CONTENT IS CLIENT CONTROLLED AND UNSIGNED
@@ -47,7 +43,6 @@ const authenticate = (async ({ event, resolve }) => {
         event.locals.user = undefined
     }
 
-    // WAIT UNTIL REQUEST IS RESOLVED
     const response = await resolve(event)
 
     // SET COOKIE BECAUSE SOMETHING MIGHT HAVE CHANGED WHEN RESOLVING THE REQUEST (I.E. LOGIN) OR SKIP IT FOR VISITORS WHO NEVER HAD A SESSION
@@ -55,7 +50,6 @@ const authenticate = (async ({ event, resolve }) => {
         response.headers.append('set-cookie', event.locals.pb.authStore.exportToCookie({ secure: true }))
     }
 
-    // RETURN RESPONSE
     return response
 
 }) satisfies Handle

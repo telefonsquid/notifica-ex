@@ -6,10 +6,8 @@ export async function POST({ request }) {
     // RESTRICT TO THE MIGRATION CONTAINER
     restrictToServer(request)
 
-    // FIRST START SETUP
     await bootstrap()
 
-    // RETURN SUCCESS
     return new Response('Migration completed.', { status: 200 });
 
 }
