@@ -9,7 +9,7 @@ import type { NoteLock } from '#lib/schemas/users.ts';
 */
 
 // OWASP's advice for PBKDF2 with SHA256
-export const LOCK_ITERATIONS = 600_000
+const LOCK_ITERATIONS = 600_000
 
 const VERSION = 'v1'
 const text = new TextEncoder()

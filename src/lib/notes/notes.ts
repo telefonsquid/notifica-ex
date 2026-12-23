@@ -35,6 +35,16 @@ export function freshDefaults(demanded: Partial<NoteContent>, accountColor: Note
     return demanded.color || !accountColor ? demanded : { ...demanded, color: accountColor, colorDefault: true }
 }
 
+// Default goes back to the account's color, which labels still paint over
+export function pickedColor(color: NoteColor, accountColor: NoteColor | undefined): Pick<NoteContent, 'color' | 'colorDefault'> {
+    return color || !accountColor ? { color, colorDefault: false } : { color: accountColor, colorDefault: true }
+}
+
+// The pick a color picker marks, empty for Default
+export function pickerColor(note: Pick<NoteContent, 'color' | 'colorDefault'>): NoteColor {
+    return note.colorDefault ? '' : note.color
+}
+
 // Text from another app | other apps know nothing of the size caps
 export function sharedContent(title: string, text: string): Partial<NoteContent> {
     return { title: title.trim().slice(0, LIMITS.NOTE_TITLE), body: text.trim().slice(0, LIMITS.NOTE_BODY) }

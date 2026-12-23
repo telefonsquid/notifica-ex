@@ -12,6 +12,9 @@ import { cssEasing, duration, stagger, type DurationToken } from '#lib/motion.ts
     data-floating on a leaving cell out of the flow, the packer gives it no spot
     data-full on a cell that crosses every column
     data-span-to on a cell whose backdrop reaches down to the end of the cell it names, the packer sets --span-height
+    data-stack on every cell of a fanned stack, holding its id, on a dropped note's cell too while it flies in
+    data-stack-caption and data-stack-front on the name and the head note of a folded stack, they turn into the head and the first note
+    the class wide on the open cell that takes two columns
     data-stays on an inert part that never leaves, like a folded stack's front note, it keeps its space
     data-flip-from on a cell that takes the place of another, a new stack of the note it grew from, it glides from that one's rect
     data-flip-part on a part pinned to its body's top left corner, it travels from the part of that name the cell had before

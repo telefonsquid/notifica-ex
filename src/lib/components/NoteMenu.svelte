@@ -1,9 +1,11 @@
 <script lang="ts">
+    import { page } from '$app/state';
     import { COLOR_GROUPS, colorName } from '#lib/note_colors.ts';
-    import { offerArchiveUndo, removeNotes } from '#lib/notes/note_removal.ts';
+    import { archiveNotes, removeNotes } from '#lib/notes/note_removal.ts';
     import { safeAction } from '#lib/safe_action.ts';
     import { describeRule, NEW_REMINDER } from '#lib/reminders/reminders.ts';
-    import { archiveChange } from '#lib/notes/notes.ts';
+    import { canEdit, canLock } from '#lib/notes/access.ts';
+    import { pickedColor, pickerColor } from '#lib/notes/notes.ts';
     import type { Label, Note, NoteColor } from '#lib/schemas/notes.ts';
     import type { Reminder } from '#lib/schemas/reminders.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
@@ -46,8 +48,8 @@
         labels: Label[]
         me: string                                              // the signed in user, owner only actions skip notes shared with them
         reminders: Map<string, Reminder[]>
-        stacks?: StackIndex                                     // your stacks, which notes can join or leave
-        showing?: Set<string>                                   // the notes the view shows, a folded stack hides some of the notes it acts on
+        stacks: StackIndex                                      // your stacks, which notes can join or leave
+        showing: Set<string>                                    // the notes the view shows, a folded stack hides some of the notes it acts on
         selected?: boolean
         bar?: boolean                                           // icon buttons for the selection bar instead of menu items
         barActions?: BarAction[]                                // the ones the account picked for the bar
@@ -61,10 +63,10 @@
     let single = $derived(notes.length === 1 ? notes[0] : null)
     let attached = $derived(notes.flatMap((note) => reminders.get(note.id) ?? []))
     let owned = $derived(notes.filter((note) => note.owner === me))
-    let paintable = $derived(notes.filter((note) => note.owner === me || note.shared.includes(me) || note.linkMode === 'write' && note.linked.includes(me)))     // Read only links leave the colour alone
+    let paintable = $derived(notes.filter((note) => canEdit(note, me)))
 
     // Pin and archive say what they do to the notes in sight | all of them change
-    let deciding = $derived(owned.some((note) => showing?.has(note.id)) ? owned.filter((note) => showing?.has(note.id)) : owned)
+    let deciding = $derived(owned.some((note) => showing.has(note.id)) ? owned.filter((note) => showing.has(note.id)) : owned)
     let allPinned = $derived(deciding.every((note) => note.pinned))
     let allArchived = $derived(deciding.every((note) => note.archived))
 
@@ -77,7 +79,7 @@
     }
 
     function paint(color: NoteColor){
-        each((note) => updateNote({ id: note.id, color }), paintable)
+        each((note) => updateNote({ id: note.id, ...pickedColor(color, page.data.user?.noteColor) }), paintable)
     }
 
     // A label goes on every note once one lacks it, otherwise it comes off all of them
@@ -91,10 +93,7 @@
     }
 
     async function archive(){
-        const before = owned.map(({ id, archived, pinned }) => ({ id, archived, pinned }))
-        const archiving = !allArchived
-        await each((note) => updateNote({ id: note.id, ...archiveChange(note, archiving) }), owned)
-        offerArchiveUndo(before, archiving)
+        await archiveNotes(owned, !allArchived)
         onfinish?.()
     }
 
@@ -105,7 +104,7 @@
     }
 
     // One owned note at a time, the password prompt is about a single one
-    let lockable = $derived(!!single && single.owner === me && !lost(single) && (!!single.sealed || !single.shared.length && !single.linkMode && !single.images.length && !single.attachments.length))
+    let lockable = $derived(!!single && canLock(single, me) && !lost(single))
 
     function lock(){
         if(single) toggleLock(single)
@@ -121,43 +120,45 @@
     }
 
     // STACKS | loose notes join the one stack among them, notes of several stacks go into the first
-    const title = (stack: Stack) => stacks ? stackTitle(stack, stacks) : stack.name
+    const title = (stack: Stack) => stackTitle(stack, stacks)
 
-    let plan = $derived(stacks ? planStacks(notes, stacks) : null)
-    let stackLabel = $derived(!plan?.into ? 'Stack' : plan.among.length > 1 ? `Merge into ${title(plan.into)}` : `Add to ${title(plan.into)}`)
+    let plan = $derived(planStacks(notes, stacks))
+    let stackLabel = $derived(!plan.into ? 'Stack' : plan.among.length > 1 ? `Merge into ${title(plan.into)}` : `Add to ${title(plan.into)}`)
 
-    async function stack(into = plan?.into ?? null){
-        if(stacks && await stackInto(notes, into, stacks)) onfinish?.()
+    async function stack(into = plan.into){
+        if(await stackInto(notes, into, stacks)) onfinish?.()
     }
 
     async function takeOut(){
-        if(stacks) await unstack(notes, stacks)
+        await unstack(notes, stacks)
         onfinish?.()
     }
 
     // The same actions in the same order for the bar and the menu
-    // The bar keeps only what the account picked
     const inBar = (key: BarAction) => !bar || barActions.includes(key)
 
     let actions = $derived([
         { key: 'pin', shown: owned.length > 0, label: allPinned ? 'Unpin' : 'Pin', icon: allPinned ? PinOff : Pin, run: pin },
         { key: 'duplicate', shown: true, label: 'Duplicate', icon: Copy, run: duplicate },
-        { key: 'stack', shown: !!plan?.stackable, label: stackLabel, icon: plan?.into ? LayersPlus : Layers, run: () => stack() },
-        { key: 'unstack', shown: !!plan && !plan.loose.length && !onfan, label: single ? 'Remove from stack' : 'Unstack', icon: LayersMinus, run: takeOut },
+        { key: 'stack', shown: plan.stackable, label: stackLabel, icon: plan.into ? LayersPlus : Layers, run: () => stack() },
+        { key: 'unstack', shown: !plan.loose.length && !onfan, label: single ? 'Remove from stack' : 'Unstack', icon: LayersMinus, run: takeOut },
         { key: 'lock', shown: lockable, label: single?.sealed ? 'Unlock' : 'Lock', icon: single?.sealed ? LockOpen : Lock, run: lock },
         { key: 'archive', shown: owned.length > 0, label: allArchived ? 'Unarchive' : 'Archive', icon: allArchived ? ArchiveRestore : Archive, run: archive },
         { key: 'delete', shown: true, label: removeLabel, detail: notes.length > 1 ? ` ${notes.length} notes` : '', icon: owned.length ? Trash2 : LogOut, run: remove }
     ].filter((action) => action.shown && inBar(action.key as BarAction)))
 
     // The colour they share, none picked while they differ
-    let sharedColor = $derived(paintable.every((note) => note.color === paintable[0]?.color) ? paintable[0]?.color ?? null : null)
+    let sharedColor = $derived.by(() => {
+        const [first, ...rest] = new Set(paintable.map(pickerColor))
+        return rest.length ? null : first ?? null
+    })
 </script>
 
 {#snippet colorItems()}
     {#each COLOR_GROUPS as group (group.name)}
         <div class="grid w-[calc(9*1.75rem+8*0.375rem)] max-w-full grid-cols-[repeat(auto-fill,1.75rem)] gap-1.5">
             {#each group.colors as color (color)}
-                {@const picked = notes.every((note) => note.color === color)}
+                {@const picked = color === sharedColor}
                 <Menu.Item
                     class="swatch-ring size-7 rounded-full"
                     data-picked={picked ? '' : undefined}
@@ -257,14 +258,14 @@
 {/if}
 
 <!-- STACK | loose notes join a stack you already have -->
-{#if plan && plan.loose.length === notes.length && plan.others.length}
+{#if plan.loose.length === notes.length && plan.others.length}
 <Menu.Sub>
     <Menu.SubTrigger class="menu-item"><LayersPlus class="size-4" />Add to stack<ChevronRight class="ml-auto size-3.5" /></Menu.SubTrigger>
     <Menu.SubContent class="menu max-h-80 w-56 overflow-y-auto" sideOffset={6} collisionPadding={12}>
         {#each plan.others as other (other.id)}
             <Menu.Item class="menu-item" onSelect={() => stack(other)}>
                 <span class="truncate">{title(other)}</span>
-                <span class="ml-auto pl-2 text-ink-faint tabular-nums">{stacks?.members.get(other.id)?.length}</span>
+                <span class="ml-auto pl-2 text-ink-faint tabular-nums">{stacks.members.get(other.id)?.length}</span>
             </Menu.Item>
         {/each}
     </Menu.SubContent>

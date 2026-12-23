@@ -59,9 +59,14 @@ export function afterSave(base: NoteContent, sent: Partial<NoteContent>, current
 
 
 
-// Text worth keeping when its note is out of reach | what is left of someone else's note starts plain
+// Text worth keeping when its note is out of reach
 export function rescued(content: NoteContent, sent: Partial<NoteContent>, owned: boolean): NoteContent | null {
     if(!('title' in sent) && !('body' in sent)) return null
+    return asOwnNote(content, owned)
+}
+
+// What is left of someone else's note starts plain
+export function asOwnNote(content: NoteContent, owned: boolean): NoteContent {
     return owned ? content : { ...content, labels: [], pinned: false, archived: false }
 }
 

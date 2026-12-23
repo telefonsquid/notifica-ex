@@ -1,7 +1,8 @@
+import { canSee } from '#lib/notes/access.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import type { LinkedNote, Note, NoteLinkMode } from '#lib/schemas/notes.ts';
 import type { User } from '#lib/schemas/users.ts';
-import { canSee, deleteRemindersOn } from '#lib/server/note_access.ts';
+import { deleteRemindersOn } from '#lib/server/note_access.ts';
 import { findOne, getOne, updateOnePartial } from '#lib/server/queries.ts';
 import { orNull, unwrap } from '#lib/server/result.ts';
 import { error } from '@sveltejs/kit';

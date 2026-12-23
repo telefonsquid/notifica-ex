@@ -1,5 +1,4 @@
-import { UNDO_TIME } from '#lib/notes/note_removal.ts';
-import { notify } from '#lib/notifications.svelte.ts';
+import { notifyUndo } from '#lib/notifications.svelte.ts';
 import { safeAction } from '#lib/safe_action.ts';
 import type { Note } from '#lib/schemas/notes.ts';
 import type { Stack } from '#lib/schemas/stacks.ts';
@@ -12,7 +11,7 @@ import { dissolveStack, restoreStack, stackNotes, unstackNotes } from '#api/stac
 */
 
 // Into a stack you have, or a new one for null | notes already in it stay where they are
-export async function stackInto(notes: Note[], into: Stack | null, { of }: StackIndex) {
+export async function stackInto(notes: Pick<Note, 'id'>[], into: Stack | null, { of }: StackIndex) {
     const moving = into ? notes.filter((note) => of.get(note.id) !== into) : notes
     if(!moving.length) return true
     return !!await safeAction(stackNotes({ notes: moving.map((note) => note.id), into: into?.id }))
@@ -32,11 +31,7 @@ export async function dissolve(stack: Stack) {
 
 function offerUndo(before: Stack[], text: string) {
     if(!before.length) return
-    notify(text, {
-        type: 'info',
-        duration: UNDO_TIME,
-        action: { label: 'Undo', run: () => {
-            for(const { id, name, notes } of before) safeAction(restoreStack({ id, name, notes }))
-        } }
+    notifyUndo(text, () => {
+        for(const { id, name, notes } of before) safeAction(restoreStack({ id, name, notes }))
     })
 }

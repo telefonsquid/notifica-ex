@@ -1,9 +1,9 @@
+import { canSee } from '#lib/notes/access.ts';
 import { isDue, movedOn, parseTimestamp } from '#lib/reminders/reminders.ts';
 import type { Note } from '#lib/schemas/notes.ts';
 import type { Reminder } from '#lib/schemas/reminders.ts';
 import type { User } from '#lib/schemas/users.ts';
 import { deliver } from '#lib/server/delivery.ts';
-import { canSee } from '#lib/server/note_access.ts';
 import { countOpenOccurrences, forgetOccurrence, logOccurrence } from '#lib/server/occurrences.ts';
 import { pushFor } from '#lib/server/push.ts';
 import { deleteOne, run, updateOnePartial } from '#lib/server/queries.ts';

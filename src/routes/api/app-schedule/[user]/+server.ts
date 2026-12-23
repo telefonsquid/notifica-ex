@@ -1,7 +1,7 @@
+import { canSee } from '#lib/notes/access.ts';
 import { upcomingTimes } from '#lib/reminders/reminders.ts';
 import type { Note } from '#lib/schemas/notes.ts';
 import type { Reminder } from '#lib/schemas/reminders.ts';
-import { canSee } from '#lib/server/note_access.ts';
 import { getSettledSince, slotsOf } from '#lib/server/occurrences.ts';
 import { scheduledPushFor } from '#lib/server/push.ts';
 import { run } from '#lib/server/queries.ts';

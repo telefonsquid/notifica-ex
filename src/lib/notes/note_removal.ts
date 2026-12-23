@@ -1,7 +1,8 @@
 import { browser } from '$app/env';
 import { resolve } from '$app/paths';
 import { dropNotes, kept } from '#lib/notes/note_list.ts';
-import { dismiss, notify } from '#lib/notifications.svelte.ts';
+import { dismiss, notifyUndo } from '#lib/notifications.svelte.ts';
+import { archiveChange } from '#lib/notes/notes.ts';
 import { removalQueue, type RemovedNote } from '#lib/notes/removals.ts';
 import { safeAction } from '#lib/safe_action.ts';
 import type { Note } from '#lib/schemas/notes.ts';
@@ -10,7 +11,6 @@ import { removeNote, updateNote } from '#api/notes.remote.ts';
 
 // Notes go at once and come with an Undo, the server only hears of it once the toast ends
 
-export const UNDO_TIME = 7000
 const JUST_REMOVED = 'notes-just-removed'
 
 // Hidden from the page while their toast is up
@@ -22,12 +22,7 @@ const queue = removalQueue({
     toast(notes, me, undo, end){
         const owned = notes.filter((note) => note.owner === me).length
         const what = notes.length === 1 ? 'Note' : `${notes.length} notes`
-        return notify(owned === notes.length ? `${what} deleted` : owned ? `${what} deleted or left` : `${what} left`, {
-            type: 'info',
-            duration: UNDO_TIME,
-            action: { label: 'Undo', run: undo },
-            onend: end
-        })
+        return notifyUndo(owned === notes.length ? `${what} deleted` : owned ? `${what} deleted or left` : `${what} left`, undo, end)
     },
     dismiss,
     remove: (note) => safeAction(removeNote(note.id)),
@@ -68,11 +63,14 @@ if(browser){
 export function offerArchiveUndo(before: Pick<Note, 'id' | 'archived' | 'pinned'>[], archived: boolean){
     if(!before.length) return
     const what = before.length === 1 ? 'Note' : `${before.length} notes`
-    notify(archived ? `${what} archived` : `${what} back from the archive`, {
-        type: 'info',
-        duration: UNDO_TIME,
-        action: { label: 'Undo', run: () => {
-            for(const { id, archived, pinned } of before) safeAction(kept(updateNote({ id, archived, pinned })))
-        } }
+    notifyUndo(archived ? `${what} archived` : `${what} back from the archive`, () => {
+        for(const { id, archived, pinned } of before) safeAction(kept(updateNote({ id, archived, pinned })))
     })
+}
+
+// Into the archive or back, closed cards only | an open one saves the change with its draft
+export async function archiveNotes(notes: Note[], archived: boolean){
+    const before = notes.map(({ id, archived, pinned }) => ({ id, archived, pinned }))
+    const results = await Promise.all(before.map((note) => safeAction(kept(updateNote({ id: note.id, ...archiveChange(note, archived) })))))
+    offerArchiveUndo(before.filter((_, index) => results[index]), archived)
 }

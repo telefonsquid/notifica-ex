@@ -7,7 +7,7 @@ import { safeAction } from '#lib/safe_action.ts';
 import type { Note } from '#lib/schemas/notes.ts';
 import type { ViewSort } from '#lib/schemas/views.ts';
 import { stackInto, unstack } from '#lib/grid/stack_actions.ts';
-import { placeOf, type GridEntry, type StackIndex } from '#lib/grid/stacks.ts';
+import { footOf, placeOf, type GridEntry, type StackIndex } from '#lib/grid/stacks.ts';
 import { moveNote } from '#api/notes.remote.ts';
 import { reorderStack } from '#api/stacks.remote.ts';
 
@@ -177,7 +177,7 @@ export class NoteDrag {
     #outside = (fanned: string) => {
         const grid = this.#grid.element
         const head = grid && cellById(grid, fanned)?.getBoundingClientRect()
-        const foot = grid && cellById(grid, `${fanned}-end`)?.getBoundingClientRect()
+        const foot = grid && cellById(grid, footOf(fanned))?.getBoundingClientRect()
         if(!head || !foot) return false
         return !this.#inGrid() || this.#pointer.y < head.top || this.#pointer.y > foot.bottom
     }
@@ -263,7 +263,6 @@ export class NoteDrag {
         delete cell.dataset.unstacking
 
         // INTO A STACK | the card flies from the pointer into it once the stack has it, back home if it fails
-        if(target?.spot === 'into' && this.#loose(target.cell.dataset.flip!)) return this.#dropOnto(id, cell, target.cell.dataset.flip!)
         if(target?.spot === 'into') return this.#dropInto(id, cell, target.cell.dataset.flip!)
 
         // OUT OF ITS STACK | glides home first, then to its own place once loose
@@ -321,40 +320,22 @@ export class NoteDrag {
         cell.animate({ translate: [lifted, '0 0'] }, { duration: duration('base'), easing: cssEasing('emphasized') })
     }
 
-    // Measured under the pointer, hidden until the grid lets it go, then it flies from there into the stack's card
-    #dropInto = async (id: string, cell: HTMLElement, stack: string) => {
+    // Into the folded stack, or onto a loose note that then heads a new stack
+    #dropInto = async (id: string, cell: HTMLElement, target: string) => {
 
         const index = this.#page.stacks()
-        const into = index.stacks.find((one) => one.id === stack)
-        const note = this.#page.visible().find((entry) => entry.id === id)?.note
-        this.#grid.snapshot()
-        this.#grid.gather(stack)
-        cell.dataset.stack = stack
-        cell.style.opacity = '0'
-        cell.style.translate = ''
-        delete cell.dataset.dragging
-        this.#grid.frozen = null
-        if(into && note && await stackInto([note], into, index)) return
-
-        // Stays loose
-        delete cell.dataset.stack
-        cell.style.opacity = ''
-        this.#grid.gather(null)
-    }
-
-    // A new stack takes the note under it as head, the stack card grows from that note and the dropped one flies in
-    #dropOnto = async (id: string, cell: HTMLElement, onto: string) => {
-
         const visible = this.#page.visible()
-        const notes = [onto, id].flatMap((one) => visible.find((entry) => entry.id === one)?.note ?? [])
-        this.#grid.snapshot()
-        this.#grid.gather(onto)
-        cell.dataset.stack = onto
+        const into = index.stacks.find((stack) => stack.id === target) ?? null
+        const notes = (into ? [id] : [target, id]).flatMap((one) => visible.find((entry) => entry.id === one)?.note ?? [])
+
+        // Measured under the pointer, hidden until the grid lets it go, then it flies from there into the stack's card
+        this.#grid.gather(target)
+        cell.dataset.stack = target
         cell.style.opacity = '0'
         cell.style.translate = ''
         delete cell.dataset.dragging
         this.#grid.frozen = null
-        if(notes.length === 2 && await stackInto(notes, null, this.#page.stacks())) return
+        if(notes.length === (into ? 1 : 2) && await stackInto(notes, into, index)) return
 
         // Stays loose
         delete cell.dataset.stack

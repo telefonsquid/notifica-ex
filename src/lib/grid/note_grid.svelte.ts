@@ -36,6 +36,7 @@ export class NoteGrid {
 
     // FANNING | the stack's caption grows into the head, its notes come out from under the front one, which is the first of them
     spread(stack: string, ids: string[]){
+        this.snapshot()
         const cell = this.element && cellById(this.element, stack)
         const caption = cell?.querySelector('[data-stack-caption]')?.getBoundingClientRect()
         const front = cell?.querySelector('[data-stack-front]')?.getBoundingClientRect()
@@ -55,6 +56,7 @@ export class NoteGrid {
     // The card starts as the head over the first note, so the caption comes from the head and the front from that note
     gather(stack: string | null, first?: string){
         this.#gather = stack
+        if(stack) this.snapshot()
         const head = stack && this.#before?.get(stack)
         const note = first && this.#before?.get(first)
         if(!head || !note) return

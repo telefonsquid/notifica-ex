@@ -1,11 +1,10 @@
 <script lang="ts">
+    import SelectMark from '#lib/components/SelectMark.svelte';
     import { autoColorOrder, shownColor } from '#lib/auto_colors.ts';
     import { longPress } from '#lib/long_press.ts';
     import type { Label, Note } from '#lib/schemas/notes.ts';
     import type { Stack } from '#lib/schemas/stacks.ts';
     import { stackName } from '#lib/grid/stacks.ts';
-    import { tip } from '#lib/tooltip.svelte.ts';
-    import { Check } from '@lucide/svelte';
     import type { Snippet } from 'svelte';
 
     /*
@@ -18,7 +17,7 @@
         stack,
         top,
         members,
-        matching = members.length,
+        matching,
         labels,
         selected = false,
         onopen,
@@ -29,12 +28,12 @@
         stack: Stack
         top: Note                       // the head note, rendered in front
         members: Note[]
-        matching?: number               // how many of them the view and search show
+        matching: number                // how many of them the view and search show
         labels: Label[]
         selected?: boolean
-        onopen?: () => void             // fans the stack out or joins the selection
-        onselect?: () => void           // the select button on a hovered stack
-        onlongpress?: () => void        // mouse only, a finger opens the context menu instead
+        onopen: () => void              // fans the stack out or joins the selection
+        onselect: () => void            // the select button on a hovered stack
+        onlongpress: () => void         // mouse only, a finger opens the context menu instead
         children: Snippet               // the head note's card
     } = $props()
 
@@ -45,7 +44,7 @@
 </script>
 
 <!-- The sheets behind sit inside the cell's box, the masonry only counts the caption and the front note -->
-<div class="stack relative isolate flex flex-col gap-1.5" data-flip-body {@attach longPress(() => true, () => onlongpress?.())}>
+<div class="stack relative isolate flex flex-col gap-1.5" data-flip-body {@attach longPress(() => true, () => onlongpress())}>
 
     <!-- CAPTION | the stack's own name over its notes, not on them -->
     <!-- The name turns into the head's name field when the stack fans out, the padding matches it -->
@@ -63,15 +62,7 @@
         <div class="front" inert data-stays data-stack-front>{@render children()}</div>
 
         <!-- SELECT | on the corner like a note's, it picks every note of the stack -->
-        <button
-            class={['select-mark absolute -top-2 -right-2 z-20 grid size-6 place-items-center rounded-full border', selected ? 'selected border-accent bg-accent text-on-accent shadow-md' : 'border-line-strong bg-raised text-ink-faint hover:text-accent']}
-            aria-label={selected ? 'Deselect stack' : 'Select stack'}
-            aria-pressed={selected}
-            onclick={onselect}
-            {@attach tip(selected ? 'Deselect' : 'Select')}
-        >
-            <Check class="size-3.5" strokeWidth={3} />
-        </button>
+        <SelectMark {selected} noun="stack" onclick={onselect} />
     </div>
 
     <button class="cover absolute inset-0 z-10" aria-label={`Open stack ${name}`} aria-pressed={selected || undefined} onclick={onopen}></button>
@@ -128,24 +119,9 @@
         scale: 0.985;
     }
 
-    /* SELECT MARK | stays while selected, else shows on hover only */
-    .select-mark {
-        transition: opacity var(--duration-fast) var(--ease-out);
-    }
-
-    .select-mark:not(.selected) {
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    .stack:hover .select-mark,
-    .stack:focus-within .select-mark {
+    /* Not the front note's own mark, which tilts along with it */
+    .stack:is(:hover, :focus-within) > .pile > :global(.select-mark) {
         opacity: 1;
         pointer-events: auto;
-    }
-
-    /* Fingers select by long press, a tap leaves focus behind that would show it */
-    @media (hover: none) {
-        .select-mark:not(.selected) { display: none; }
     }
 </style>

@@ -49,13 +49,6 @@ export const dropLinked = command(z.object({ id: idSchema, person: idSchema }), 
 // GUESTS ============================================================
 // No account needed, the link is the key | title and text only, everything else asks for an account
 
-export const getLinkedNote = query(tokenSchema, async (token) => {
-
-    const { note, owner } = await requireNoteByLink(token)
-    return guestView(note, owner)
-
-});
-
 // Refused once someone else saved in between | the page reloads instead of overwriting their words
 export const saveLinkedNote = command(z.object({ token: tokenSchema, title: noteContentSchema.shape.title, body: noteContentSchema.shape.body, base: z.string().max(40) }), async ({ token, title, body, base }) => {
 

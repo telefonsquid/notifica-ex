@@ -1,4 +1,4 @@
-import { claimTab, fitted, forgetDraft, oneAtATime, orphanedDrafts, rescued, restoreOf } from '#lib/notes/drafts.ts';
+import { asOwnNote, claimTab, fitted, forgetDraft, oneAtATime, orphanedDrafts, restoreOf } from '#lib/notes/drafts.ts';
 import { kept } from '#lib/notes/note_list.ts';
 import { notify } from '#lib/notifications.svelte.ts';
 import { safeAction } from '#lib/safe_action.ts';
@@ -23,7 +23,7 @@ export async function restoreDrafts(notes: () => Note[], labels: () => Label[], 
             const known = labels().map((label) => label.id)
             const sent = action === 'update'
                 ? kept(updateNote({ id: draft.id!, ...fitted(draft.content, owned ? known : undefined) }))
-                : kept(createNote(fitted(rescued(draft.content, draft.content, !draft.id || owned)!, known)))
+                : kept(createNote(fitted(asOwnNote(draft.content, !draft.id || owned), known)))
 
             if(await safeAction(sent)){
                 forgetDraft(key)

@@ -7,6 +7,8 @@
     import NoteTabs from '#lib/components/NoteTabs.svelte';
     import Faces from '#lib/components/Faces.svelte';
     import ShareEditor from '#lib/components/ShareEditor.svelte';
+    import SelectMark from '#lib/components/SelectMark.svelte';
+    import { canEdit, canLock } from '#lib/notes/access.ts';
     import { imagesIn } from '#lib/notes/images.ts';
     import { IMAGE_TYPES } from '#lib/schema_limits.ts';
     import { longPress } from '#lib/long_press.ts';
@@ -17,8 +19,8 @@
     import { kept } from '#lib/notes/note_list.ts';
     import { holdKey, lost, sealBody } from '#lib/notes/note_lock.svelte.ts';
     import { NoteSession } from '#lib/notes/note_session.svelte.ts';
-    import { offerArchiveUndo } from '#lib/notes/note_removal.ts';
-    import { archiveChange } from '#lib/notes/notes.ts';
+    import { archiveNotes } from '#lib/notes/note_removal.ts';
+    import { pickedColor, pickerColor } from '#lib/notes/notes.ts';
     import { closeOnOutside } from '#lib/overlays.ts';
     import { autoColorOrder, shownColor } from '#lib/auto_colors.ts';
     import { safeAction } from '#lib/safe_action.ts';
@@ -28,7 +30,7 @@
     import { showHistory } from '#lib/singletons/reminder_history.svelte.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import Markdown from '#lib/ui/Markdown.svelte';
-    import { Archive, ArchiveRestore, Check, ImagePlus, Lock, LockKeyhole, LockOpen, LogOut, Paperclip, Pin, Trash2 } from '@lucide/svelte';
+    import { Archive, ArchiveRestore, ImagePlus, Lock, LockKeyhole, LockOpen, LogOut, Paperclip, Pin, Trash2 } from '@lucide/svelte';
     import { untrack } from 'svelte';
     import { updateNote } from '#api/notes.remote.ts';
 
@@ -92,12 +94,7 @@
     let owned = $derived(session.owned)
     let shown = $derived(shownColor(draft, autoColorOrder(labels)))
 
-    // Default goes back to the account's color, which labels still paint over
-    function pickColor(color: NoteColor){
-        const fallback = color ? '' : page.data.user?.noteColor ?? ''
-        draft.color = color || fallback
-        draft.colorDefault = !!fallback
-    }
+    const pickColor = (color: NoteColor) => { Object.assign(draft, pickedColor(color, page.data.user?.noteColor)) }
     let card = $state<HTMLElement>()
 
     // For the page, which waits on a new note before it hands the card over
@@ -134,8 +131,9 @@
     let others = $derived((owned ? [...extras.shared, ...extras.linked] : [note!.owner, ...extras.shared.filter((person) => person !== me)]).map((person) => ({ id: person, name: names.get(person) ?? 'Someone' })))
     let ownerTip = $derived(`From ${others[0]?.name}`)
 
-    // People who joined through a read only link only look
-    let readonly = $derived(!!note && !owned && !extras.shared.includes(me) && extras.linkMode !== 'write')
+    // Files and people change here before the stored note follows
+    let current = $derived(note && { owner: note.owner, sealed: note.sealed, shared: extras.shared, linkMode: extras.linkMode, linked: extras.linked, images: extras.images, attachments: extras.attachments })
+    let readonly = $derived(!!current && !canEdit(current, me))
     let link = $derived({
         id: stored,
         mode: extras.linkMode,
@@ -143,7 +141,7 @@
         onmode: extras.link,
         onremove: extras.unlink
     })
-    let lockable = $derived(!!note && owned && (locked || !extras.shared.length && !extras.linkMode && !extras.images.length && !extras.attachments.length && !extras.uploads.length && !extras.sending.length))
+    let lockable = $derived(!!current && canLock(current, me) && !extras.uploads.length && !extras.sending.length)
 
     // Pasted or dropped onto the open note | caught before the editor, which would ignore them or paste a file name
     function catchFiles(event: Event, list?: FileList | null){
@@ -214,10 +212,8 @@
         if(note) safeAction(kept(updateNote({ id: note.id, pinned: !note.pinned })))
     }
 
-    async function archiveClosed(){
-        if(!note) return
-        const { id, archived, pinned } = note
-        if(await safeAction(kept(updateNote({ id, ...archiveChange(note, !archived) })))) offerArchiveUndo([{ id, archived, pinned }], !archived)
+    function archiveClosed(){
+        if(note) archiveNotes([note], !note.archived)
     }
 </script>
 
@@ -241,7 +237,7 @@
         </button>
     {/if}
     {#if !readonly}
-        <ColorPicker value={draft.colorDefault ? '' : draft.color} labels={labels.filter((item) => draft.labels.includes(item.id))} onpick={pickColor} label="Note color" rainbow class="ml-1 mr-2" />
+        <ColorPicker value={pickerColor(draft)} labels={labels.filter((item) => draft.labels.includes(item.id))} onpick={pickColor} label="Note color" rainbow class="ml-1 mr-2" />
     {/if}
     {#if owned}
         <button class="icon-button" aria-label={draft.archived ? 'Unarchive' : 'Archive'} onclick={session.archive} {@attach tip(draft.archived ? 'Back to the notes' : 'Archive')}>
@@ -259,15 +255,7 @@
 
     <!-- SELECT | on the corner, faint on hover, filled once selected -->
     {#if !open}
-        <button
-            class={['select-mark absolute -top-2 -right-2 z-20 grid size-6 place-items-center rounded-full border', selected ? 'selected border-accent bg-accent text-on-accent shadow-md' : 'border-line-strong bg-raised text-ink-faint hover:text-accent']}
-            aria-label={selected ? 'Deselect' : 'Select'}
-            aria-pressed={selected}
-            onclick={onselect}
-            {@attach tip(selected ? 'Deselect' : 'Select')}
-        >
-            <Check class="size-3.5" strokeWidth={3} />
-        </button>
+        <SelectMark {selected} onclick={onselect} />
     {/if}
 
     <!-- A closed card has no autosave, a label picked on it goes out at once -->
@@ -438,18 +426,7 @@
         opacity: 1;
     }
 
-    /* SELECT MARK | stays while selected, else shows on hover only */
-    .select-mark {
-        transition: opacity var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
-    }
-
-    .select-mark:not(.selected) {
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    .note:hover .select-mark,
-    .note:focus-within .select-mark {
+    .note:is(:hover, :focus-within) > :global(.select-mark) {
         opacity: 1;
         pointer-events: auto;
     }
@@ -555,7 +532,6 @@
     @media (hover: none) {
         .hover-actions { display: none; }
         .card::before { display: none; }
-        .select-mark:not(.selected) { display: none; }
     }
 
     /* RESIZING | the card fills the box that glides to its new size, see glide() in #lib/grid/relayout.ts */

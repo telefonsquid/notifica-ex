@@ -55,13 +55,7 @@ export class NoteExtras {
         this.#limits = limits
 
         const initial = untrack(current)
-        this.images = initial?.images ?? []
-        this.attachments = initial?.attachments ?? []
-        this.fileInfo = initial?.fileInfo ?? null
-        this.shared = initial?.shared ?? []
-        this.linkMode = initial?.linkMode ?? ''
-        this.linked = initial?.linked ?? []
-        this.#at = initial?.updated ?? ''
+        if(initial) this.#stored(initial)
 
         // A copy older than the last change made here is stale
         $effect.pre(() => {

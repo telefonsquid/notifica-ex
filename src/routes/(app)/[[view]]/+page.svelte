@@ -30,7 +30,7 @@
     import { StackFan } from '#lib/grid/stack_fan.svelte.ts';
     import { barActions as pickedBarActions } from '#lib/selection_bar.ts';
     import { stackInto } from '#lib/grid/stack_actions.ts';
-    import { arrange, indexStacks, notesIn, shownIn, type GridEntry } from '#lib/grid/stacks.ts';
+    import { arrange, footOf, indexStacks, notesIn, shownIn, type GridEntry } from '#lib/grid/stacks.ts';
     import type { ViewFilter, ViewSort } from '#lib/schemas/views.ts';
     import { autoColorOrder } from '#lib/auto_colors.ts';
     import { groupReminders } from '#lib/reminders/reminders.ts';
@@ -109,8 +109,7 @@
     // A new note made while a stack is fanned out goes into it
     function created(id: string) {
         opening.created(id)
-        const stack = fan.current && stacks.stacks.find((one) => one.id === fan.current)
-        if (stack) stackInto([{ id } as Note], stack, stacks)
+        join(id)
     }
 
     // STACKS | notes stacked together share one cell, a click fans them out in the grid
@@ -123,11 +122,10 @@
         join
     })
 
-    // ADD TO STACK | a loose note clicked while the fanned stack takes new ones
+    // ADD TO STACK | the fanned one takes a note made meanwhile, or a loose one clicked while it takes new ones
     function join(id: string) {
-        const note = notes.find((one) => one.id === id)
         const stack = stacks.stacks.find((one) => one.id === fan.current)
-        if (note && stack) stackInto([note], stack, stacks)
+        if (stack) stackInto([{ id }], stack, stacks)
     }
 
     // The open note stays even once it stops matching, a new one keeps its blank card up front
@@ -235,7 +233,6 @@
         return own.every((note) => selected.has(note.id)) ? selection : own
     }
 
-    // The actions the account picked for the selection bar
     let barActions = $derived(pickedBarActions(page.data.user.selectionBar))
 
     function selectAll() {
@@ -366,7 +363,7 @@
                     faded={entry.kind === 'note' && entry.faded}
                     stack={fannedPart}
                     full={entry.kind === 'head' || entry.kind === 'foot'}
-                    spanTo={entry.kind === 'head' ? `${entry.id}-end` : undefined}
+                    spanTo={entry.kind === 'head' ? footOf(entry.id) : undefined}
                     from={entry.kind === 'stack' ? entry.note.id : undefined}
                     fixed={arranging && !drag.canMove(entry.id)}
                     intro={appear}

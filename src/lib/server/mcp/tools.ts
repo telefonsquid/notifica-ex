@@ -1,5 +1,5 @@
 import { tasksOf, toggleTask } from '#lib/notes/markdown.ts';
-import { freshDefaults } from '#lib/notes/notes.ts';
+import { archiveChange, freshDefaults, pickedColor } from '#lib/notes/notes.ts';
 import { describeRule } from '#lib/reminders/reminders.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { idSchema, limitedText } from '#lib/schemas/base.ts';
@@ -143,7 +143,12 @@ const updateNote = tool({
         if(note.sealed && changes.body !== undefined) error(403, 'This note is locked, only the user can change its text.')
         if(!owned && (touchesLabels || changes.pinned !== undefined || changes.archived !== undefined)) error(403, 'Only the owner can change pin, archive and labels of this note.')
 
-        const update: Partial<Note> = owned ? { ...changes } : collaboratorChanges(changes)
+        const wanted: Partial<Note> = {
+            ...changes,
+            ...(changes.color !== undefined && pickedColor(changes.color, user.noteColor)),
+            ...(changes.archived !== undefined && archiveChange({ pinned: changes.pinned ?? note.pinned }, changes.archived))
+        }
+        const update = owned ? wanted : collaboratorChanges(wanted)
         const known = await labelsOf(user.id)
         if(touchesLabels){
             const removed = new Set(remove_labels?.map((label) => findLabel(known, label)?.id))

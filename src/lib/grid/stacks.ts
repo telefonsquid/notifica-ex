@@ -68,10 +68,13 @@ export function arrange(notes: Note[], { stacks, members, of }: StackIndex, { ma
         return [
             { kind: 'head', id: stack.id, note, stack, members: all },
             ...all.map((member): GridEntry => ({ kind: 'note', id: member.id, note: member, stack, faded: !matches(member) })),
-            { kind: 'foot', id: `${stack.id}-end`, note, stack, members: all }
+            { kind: 'foot', id: footOf(stack.id), note, stack, members: all }
         ]
     })
 }
+
+// Cell id of a fanned stack's foot
+export const footOf = (stack: string) => `${stack}-end`
 
 // The note whose position is the cell's place in the grid | head and foot have none of their own
 export const placeOf = (entry: GridEntry) => entry.kind === 'stack' ? entry.anchor : entry.note
@@ -98,7 +101,7 @@ export const stackTitle = (stack: Stack, { members }: StackIndex) => stack.name 
 // MENU ===========================================================================================================
 
 // What the stack actions do for the notes of a menu
-export type StackPlan = {
+type StackPlan = {
     among: Stack[]              // the stacks they sit in, in the notes' order
     loose: Note[]               // the ones in no stack
     into: Stack | null          // where Stack puts them, the first stack among them keeps its name, null makes a new one

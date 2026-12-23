@@ -42,7 +42,6 @@ export class StackFan {
     // Measured first, the cells swap before any effect runs
     open = (id: string) => {
         if(id === this.current) return
-        this.#grid.snapshot()
         this.#grid.gather(null)
         this.#grid.spread(id, this.#page.stacks().members.get(id)?.map((note) => note.id) ?? [])
         this.current = id
@@ -51,7 +50,6 @@ export class StackFan {
 
     fold = () => {
         if(!this.current) return
-        this.#grid.snapshot()
         this.#grid.gather(this.current, this.#page.stacks().members.get(this.current)?.[0]?.id)
         this.current = null
         this.adding = false

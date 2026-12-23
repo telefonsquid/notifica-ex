@@ -36,6 +36,11 @@ export function notify(content: string, options?: NotificationOptions): number {
     return id
 }
 
+// Room for second thoughts | onend once the time for them is over
+export function notifyUndo(content: string, run: () => void, onend?: () => void): number {
+    return notify(content, { type: 'info', duration: 7000, action: { label: 'Undo', run }, onend })
+}
+
 function take(id: number){
     const index = notifications.findIndex((notification) => notification.id === id)
     return index === -1 ? undefined : notifications.splice(index, 1)[0]

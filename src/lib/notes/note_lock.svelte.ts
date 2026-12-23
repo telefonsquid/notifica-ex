@@ -28,12 +28,8 @@ const revealed = new SvelteSet<string>()                    // Ids of notes unlo
 const pending = new Set<string>()                           // Plain on purpose | written while a derived runs, a reactive set would throw there
 let holds = 0
 
-export const noteLock = {
-    get unlocked() { return !!state.key },
-}
-
 // The key this account seals with, empty before the first lock
-export function accountKeyId(): string {
+function accountKeyId(): string {
     return page.data.user?.noteLock?.id ?? ''
 }
 

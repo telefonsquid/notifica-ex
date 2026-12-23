@@ -1,3 +1,4 @@
+import { canEdit } from '#lib/notes/access.ts';
 import type { FetchOptions } from '#lib/schemas/base.ts';
 import type { Note, NoteContent } from '#lib/schemas/notes.ts';
 import { deleteOne, getAllOwned, getOwned, run } from '#lib/server/queries.ts';
@@ -10,19 +11,8 @@ import type PocketBase from 'pocketbase';
 
 // READING ====================================================================================================
 
-// The notes listRule and viewRule in pb_schema.json say the same for a signed in request
+// canSee() as a filter, the notes listRule and viewRule in pb_schema.json say the same for a signed in request
 const ACCESS = '(owner = {:user} || shared.id ?= {:user} || (linkMode != "" && linked.id ?= {:user}))'
-
-type Members = Pick<Note, 'owner' | 'shared' | 'linkMode' | 'linked'>
-
-export function canSee(note: Members, user: string) {
-    return note.owner === user || note.shared.includes(user) || !!note.linkMode && note.linked.includes(user)
-}
-
-// People who joined through a read only link only look
-export function canEdit(note: Members, user: string) {
-    return note.owner === user || note.shared.includes(user) || note.linkMode === 'write' && note.linked.includes(user)
-}
 
 export async function getAllNotesFor(user: string, options?: Omit<FetchOptions, 'filter'>) {
     return run((pb) => {
@@ -57,8 +47,8 @@ export async function requireOwnNote(id: string, user: string) {
 // CHANGING ===================================================================================================
 
 // Pin, archive and labels stay the owner's, the others edit only what the note says
-export function collaboratorChanges({ title, body, color }: Partial<NoteContent>): Partial<NoteContent> {
-    return { title, body, color }
+export function collaboratorChanges({ title, body, color, colorDefault }: Partial<NoteContent>): Partial<NoteContent> {
+    return { title, body, color, colorDefault }
 }
 
 // Drops label ids of other users, a note may only point at its owner's labels
