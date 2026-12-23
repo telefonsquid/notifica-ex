@@ -1,7 +1,8 @@
 <script lang="ts">
     import { page } from '$app/state';
+    import { copyText } from '#lib/clipboard.ts';
+    import FreshSecret from '#lib/components/FreshSecret.svelte';
     import { unfold } from '#lib/motion.ts';
-    import { notify } from '#lib/notifications.svelte.ts';
     import { safeAction } from '#lib/safe_action.ts';
     import { LIMITS } from '#lib/schema_limits.ts';
     import type { ApiKeyScope, ApiKeySummary } from '#lib/schemas/api_keys.ts';
@@ -10,7 +11,8 @@
     import { tip } from '#lib/tooltip.svelte.ts';
     import Button from '#lib/ui/Button.svelte';
     import Glider from '#lib/ui/Glider.svelte';
-    import { Copy, Plus, Trash2, X } from '@lucide/svelte';
+    import { localTimezone } from '#lib/timestamps.ts';
+    import { Copy, Plus, Trash2 } from '@lucide/svelte';
     import { createApiKey, getApiKeys, revokeApiKey } from '#api/api_keys.remote.ts';
 
     // Keys an AI uses to reach this account through the MCP server
@@ -19,7 +21,7 @@
     let keys = $derived(await getApiKeys())
 
     const address = $derived(`${page.url.origin}/mcp`)
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    const zone = localTimezone()
 
     const SCOPES = [
         { value: 'read', text: 'Read only' },
@@ -37,7 +39,7 @@
     let scope = $state<ApiKeyScope>('write')
     let expiry = $state('365')
     let creating = $state(false)
-    let fresh = $state<string | null>(null)     // Shown until dismissed, the server keeps only its hash
+    let fresh = $state<string | null>(null)
 
     async function create() {
         creating = true
@@ -56,11 +58,6 @@
             action: 'Revoke'
         })
         if(confirmed) await safeAction(revokeApiKey(key.id))
-    }
-
-    async function copy(text: string) {
-        await navigator.clipboard.writeText(text)
-        notify('Copied.')
     }
 
     // LABELS
@@ -82,7 +79,7 @@
             <dt class="shrink-0 text-ink-muted">MCP address</dt>
             <dd class="flex min-w-0 items-center gap-2">
                 <code class="min-w-0 truncate text-ink">{address}</code>
-                <button type="button" class="icon-button" aria-label="Copy address" onclick={() => copy(address)} {@attach tip('Copy address')}><Copy class="size-4" /></button>
+                <button type="button" class="icon-button" aria-label="Copy address" onclick={() => copyText(address)} {@attach tip('Copy address')}><Copy class="size-4" /></button>
             </dd>
         </div>
 
@@ -98,16 +95,7 @@
     </dl>
 
     {#if fresh}
-        <div class="grid gap-3 rounded-card border border-accent bg-card p-card" transition:unfold>
-            <div class="flex items-start justify-between gap-3">
-                <p class="text-ink">Copy the key now, it won't show again.</p>
-                <button type="button" class="icon-button" aria-label="Close" onclick={() => (fresh = null)}><X class="size-4" /></button>
-            </div>
-            <div class="flex items-center gap-2 rounded-control bg-raised py-2 pr-2 pl-4">
-                <code class="min-w-0 flex-1 break-all text-ink">{fresh}</code>
-                <button type="button" class="icon-button" aria-label="Copy key" onclick={() => copy(fresh ?? '')} {@attach tip('Copy key')}><Copy class="size-4" /></button>
-            </div>
-        </div>
+        <FreshSecret secret={fresh} noun="key" hint="Copy the key now, it won't show again." onclose={() => (fresh = null)} />
     {/if}
 
     {#if keys.length < LIMITS.API_KEYS}

@@ -4,6 +4,7 @@ import type { ImportedNote } from '#lib/schemas/imports.ts';
 import type { NoteColor } from '#lib/schemas/notes.ts';
 import type { ReminderRule, Weekday } from '#lib/schemas/reminders.ts';
 import { readZip, type ZipEntry } from '#lib/import/zip.ts';
+import { isTimezone } from '#lib/timestamps.ts';
 
 /*
     Reads a Google Takeout export: Keep notes, one JSON file each with their files beside them,
@@ -21,8 +22,11 @@ export type Takeout = {
 
 type KeepFile = { path: string, type: string }
 
+// Where a note came from, ids of imported notes derive from it | never change them, a second import would add everything again
+export const SOURCES = { keep: 'keep:', tasks: 'tasks:' }
+
 // Tasks with only a day remind at this hour
-const DUE_HOUR = 7
+export const DUE_HOUR = 7
 
 // Repeating tasks that end after more rounds than this go off once
 const LARGEST_ROUNDS = 1000
@@ -63,7 +67,7 @@ export async function readTakeout(picked: File[], timezone: string): Promise<Tak
 
         // KEEP
         const name = entry.path.split('/').pop() ?? entry.path
-        const keep = keepNote(raw, `keep:${name}`)
+        const keep = keepNote(raw, SOURCES.keep + name)
         if(keep){
             const files = keep.files.flatMap((file) => found.beside(entry.path, file) ?? [])
             const missing = keep.files.length - files.length
@@ -221,7 +225,7 @@ export function taskNotes(raw: unknown, timezone: string): ImportedNote[] {
         }] : [])
 
         return [withTitle(text(taskList.title).trim(), lines.join('\n'), {
-            source: `tasks:${text(taskList.id) || text(taskList.title)}`,
+            source: SOURCES.tasks + (text(taskList.id) || text(taskList.title)),
             color: '',
             labels: [],
             pinned: false,
@@ -290,9 +294,7 @@ function repeatOf(schedule: Record<string, unknown> | undefined, due: Due): Repe
 
 function zoneOf(schedule: Record<string, unknown> | undefined) {
     const zone = text(schedule?.time_zone)
-    if(!zone) return null
-    try { new Intl.DateTimeFormat('en', { timeZone: zone }); return zone }
-    catch { return null }
+    return zone && isTimezone(zone) ? zone : null
 }
 
 // Day like 2026-12-31 on the clock of the zone
@@ -310,7 +312,7 @@ function withTitle(title: string, body: string, rest: Omit<ImportedNote, 'title'
     return { ...rest, title: `${title.slice(0, LIMITS.NOTE_TITLE - 1)}…`, body: `${title}\n\n${body}` }
 }
 
-export function tooLong(note: ImportedNote): string | null {
+function tooLong(note: ImportedNote): string | null {
     if(note.body.length > LIMITS.NOTE_BODY) return `Left out, the text is longer than ${LIMITS.NOTE_BODY} characters`
     return null
 }

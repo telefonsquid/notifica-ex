@@ -1,7 +1,7 @@
 <script lang="ts">
     import { page } from '$app/state';
     import { uploadAttachment } from '#lib/notes/attachments.ts';
-    import { readTakeout, type ImportFile, type Takeout } from '#lib/import/google_import.ts';
+    import { DUE_HOUR, readTakeout, SOURCES, type ImportFile, type Takeout } from '#lib/import/google_import.ts';
     import { shrink, uploadImage } from '#lib/notes/images.ts';
     import { unfold } from '#lib/motion.ts';
     import { notify } from '#lib/notifications.svelte.ts';
@@ -9,6 +9,7 @@
     import { LIMITS } from '#lib/schema_limits.ts';
     import type { ImportResult } from '#lib/schemas/imports.ts';
     import Button from '#lib/ui/Button.svelte';
+    import { localTimezone } from '#lib/timestamps.ts';
     import { Download, FolderOpen, X } from '@lucide/svelte';
     import { importNotes } from '#api/imports.remote.ts';
 
@@ -23,7 +24,7 @@
 
     const counts = $derived.by(() => {
         if(!takeout) return null
-        const notes = takeout.notes.filter((note) => note.source.startsWith('keep:')).length
+        const notes = takeout.notes.filter((note) => note.source.startsWith(SOURCES.keep)).length
         const files = [...takeout.files.values()].reduce((sum, files) => sum + files.length, 0)
         const reminders = takeout.notes.reduce((sum, note) => sum + (note.reminders?.length ?? 0), 0)
         return { notes, lists: takeout.notes.length - notes, files, reminders }
@@ -34,7 +35,7 @@
         reading = true
         result = null
         try {
-            takeout = await readTakeout([...picked], Intl.DateTimeFormat().resolvedOptions().timeZone)
+            takeout = await readTakeout([...picked], localTimezone())
             if(!takeout.notes.length) notify('No Keep notes or Tasks found in that export.', { type: 'error' })
         } catch (err) {
             notify(err instanceof Error ? err.message : 'Could not read the export.', { type: 'error' })
@@ -143,5 +144,5 @@
         {/if}
     </div>
 
-    <p class="-mt-2 text-sm text-ink-faint">Takeout leaves out Keep reminders. Open tasks with a date get a reminder at their time, or at 7:00 if they only have a day, repeating ones keep repeating.</p>
+    <p class="-mt-2 text-sm text-ink-faint">Takeout leaves out Keep reminders. Open tasks with a date get a reminder at their time, or at {DUE_HOUR}:00 if they only have a day, repeating ones keep repeating.</p>
 </div>

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { BAR_ACTIONS, type BarAction } from '#lib/selection_bar.ts';
+    import { BAR_ACTIONS, barActions, type BarAction } from '#lib/selection_bar.ts';
     import { Archive, CheckCheck, Copy, Layers, LayersMinus, Lock, Palette, Pin, Tag, Trash2, BellOff } from '@lucide/svelte';
 
     /*
@@ -25,8 +25,7 @@
 
     // Kept in the bar's order whatever order they were switched on in
     function flip(key: BarAction){
-        const next = value.includes(key) ? value.filter((one) => one !== key) : [...value, key]
-        onpick(BAR_ACTIONS.map((action) => action.key).filter((one) => next.includes(one)))
+        onpick(barActions(value.includes(key) ? value.filter((one) => one !== key) : [...value, key]))
     }
 </script>
 

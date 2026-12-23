@@ -1,10 +1,17 @@
 import { syncStatusBar } from '#lib/android.ts';
 import { cssEasing, duration } from '#lib/motion.ts';
 import { prefersReducedMotion } from 'svelte/motion';
-import type { ThemeName } from './index';
+import type { ThemeName } from '#lib/themes/index.ts';
+import { setPreference } from '#api/settings.remote.ts';
+
+// A theme picked with a click | keyboard clicks report no position, those reveal from the center
+export function chooseTheme(theme: ThemeName, event: MouseEvent){
+    setPreference({ name: 'theme', value: theme }).catch(() => {})      // The switch itself must not wait for the network
+    switchTheme(theme, event.detail === 0 ? undefined : { x: event.clientX, y: event.clientY })
+}
 
 // SWITCH THEME | the new theme grows as a circle out of the point that triggered it
-export async function switchTheme(theme: ThemeName, origin?: { x: number, y: number }){
+async function switchTheme(theme: ThemeName, origin?: { x: number, y: number }){
     const root = document.documentElement
 
     const apply = () => {

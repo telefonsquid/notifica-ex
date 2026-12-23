@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { freeName } from '#lib/free_name.ts';
     import FilterEditor from '#lib/components/FilterEditor.svelte';
     import SortEditor from '#lib/components/SortEditor.svelte';
     import { debounced } from '#lib/debounced.ts';
@@ -84,11 +85,7 @@
 
     export async function add(){
         creating = true
-        const taken = new Set(views.map((view) => view.name.toLowerCase()))
-        let number = views.length + 1
-        while(taken.has(`view ${number}`)) number++
-
-        const created = await safeAction(createView({ name: `View ${number}`, icon: 'star', filter: emptyFilter(), sort: defaultSort() }))
+        const created = await safeAction(createView({ name: freeName('View', views), icon: 'star', filter: emptyFilter(), sort: defaultSort() }))
         if(created) expanded = created.id
         creating = false
     }

@@ -1,13 +1,12 @@
 <script lang="ts">
     import { Moon, Sun } from '@lucide/svelte';
     import { cssEasing, duration, rise } from '#lib/motion.ts';
-    import type { ThemeName } from '#lib/themes/index.ts';
-    import { switchTheme } from '#lib/themes/switch.ts';
+    import { THEMES, type ThemeName } from '#lib/themes/index.ts';
+    import { chooseTheme } from '#lib/themes/switch.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import Button from '#lib/ui/Button.svelte';
     import Logo from '#lib/ui/Logo.svelte';
     import { onMount, type Snippet } from 'svelte';
-    import { setPreference } from '#api/settings.remote.ts';
 
     /*
         Shell of the logged out pages: logo, a short form and one button.
@@ -34,7 +33,8 @@
 
     // ENTRANCE | intros only play for elements added after hydration
     let mounted = $state(false)
-    let theme = $state<ThemeName>('platinum')
+    let theme = $state<ThemeName>(THEMES[0].name)
+    let dark = $derived(THEMES.find(({ name }) => name === theme)?.scheme === 'dark')
     onMount(() => {
         theme = document.documentElement.dataset.theme as ThemeName
         mounted = true
@@ -42,9 +42,8 @@
 
     // THEME | the settings are out of reach before login, so the switch sits here too
     function toggleTheme(event: MouseEvent){
-        theme = theme === 'charcoal' ? 'platinum' : 'charcoal'
-        setPreference({ name: 'theme', value: theme }).catch(() => {})      // The switch itself must not wait for the network
-        switchTheme(theme, event.detail === 0 ? undefined : { x: event.clientX, y: event.clientY })
+        theme = THEMES.find(({ scheme }) => scheme === (dark ? 'light' : 'dark'))!.name
+        chooseTheme(theme, event)
     }
 
     async function submit(event: SubmitEvent){
@@ -70,7 +69,6 @@
 
 <main class="grid min-h-dvh place-items-center px-gutter py-12">
     {#if mounted}
-        {@const dark = theme === 'charcoal'}
         <button
             type="button"
             class="theme-toggle icon-button absolute top-4 right-4"

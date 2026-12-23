@@ -1,7 +1,8 @@
 <script lang="ts">
+    import { copyText } from '#lib/clipboard.ts';
+    import Face from '#lib/components/Face.svelte';
     import Faces from '#lib/components/Faces.svelte';
     import { sharedNoteLink } from '#lib/links.ts';
-    import { notify } from '#lib/notifications.svelte.ts';
     import type { NoteLinkMode, Person } from '#lib/schemas/notes.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import Choice from '#lib/ui/Choice.svelte';
@@ -50,8 +51,7 @@
     async function copy(){
         const token = address?.current?.token
         if(!token) return
-        await navigator.clipboard.writeText(sharedNoteLink(token))
-        notify('Link copied.')
+        await copyText(sharedNoteLink(token), 'Link copied.')
     }
 
     function toggle(id: string){
@@ -83,7 +83,7 @@
                     {@const picked = shared.includes(person.id)}
                     <li>
                         <button class={['motion-interactive flex w-full items-center gap-2.5 rounded-control px-2.5 py-2 text-sm hover:bg-line', picked ? 'text-ink' : 'text-ink-muted']} aria-pressed={picked} onclick={() => toggle(person.id)}>
-                            <span class="avatar type-meta grid size-6 shrink-0 place-items-center rounded-full bg-secondary-soft text-ink">{person.name.slice(0, 1).toUpperCase()}</span>
+                            <Face {person} />
                             <span class="min-w-0 flex-1 truncate text-left">{person.name}</span>
                             {#if picked}<Check class="size-4 text-accent" strokeWidth={2.5} />{/if}
                         </button>
@@ -106,7 +106,7 @@
                     <ul class="grid">
                         {#each link.linked as person (person.id)}
                             <li class="flex items-center gap-2.5 py-1 pl-2.5 text-sm text-ink-muted">
-                                <span class="avatar type-meta grid size-6 shrink-0 place-items-center rounded-full bg-secondary-soft text-ink">{person.name.slice(0, 1).toUpperCase()}</span>
+                                <Face {person} />
                                 <span class="min-w-0 flex-1 truncate">{person.name}</span>
                                 <button class="icon-button" aria-label={`Remove ${person.name}`} onclick={() => link.onremove(person.id)} {@attach tip('Remove')}><X class="size-4" /></button>
                             </li>

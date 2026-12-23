@@ -3,7 +3,7 @@
     import { ChevronDown } from '@lucide/svelte';
     import type { Component } from 'svelte';
 
-    type Section = { id: string, label: string, icon: Component<{ class?: string, strokeWidth?: number }>, group?: string }
+    type Section = { id: string, label: string, icon: Component<{ class?: string, strokeWidth?: number }>, opensGroup: boolean }
 
     // PROPS
     let {
@@ -71,8 +71,8 @@
 
 <svelte:window onkeydown={close} />
 
-{#snippet breakBefore(index: number)}
-    {#if index > 0 && sections[index].group !== sections[index - 1].group}
+{#snippet breakBefore(section: Section)}
+    {#if section.opensGroup}
         <span class="break" aria-hidden="true"></span>
     {/if}
 {/snippet}
@@ -87,8 +87,8 @@
 
     {#if open}
         <div id="settings-picker" class="list" transition:unfold>
-            {#each sections as item, index (item.id)}
-                {@render breakBefore(index)}
+            {#each sections as item (item.id)}
+                {@render breakBefore(item)}
                 <button class={['item', current === item.id && 'active']} aria-current={current === item.id} onclick={() => pick(item.id)}>
                     <item.icon class="size-5 shrink-0" strokeWidth={1.75} />
                     <span class="truncate">{item.label}</span>
@@ -101,8 +101,8 @@
 <!-- WIDER SCREENS | a row on tablets, a column on wide screens -->
 <div bind:this={tablist} class={['tabs', ready && 'ready']} role="tablist" aria-label="Settings sections" tabindex="-1" onkeydown={step}>
     <span class="indicator riso-print riso-print-ink" style:--x="{indicator.x}px" style:--y="{indicator.y}px" style:--width="{indicator.width}px" style:--height="{indicator.height}px"></span>
-    {#each sections as item, index (item.id)}
-        {@render breakBefore(index)}
+    {#each sections as item (item.id)}
+        {@render breakBefore(item)}
         <button
             role="tab"
             data-tab={item.id}
@@ -182,7 +182,6 @@
         .tabs {
             flex-direction: column;
             align-self: start;
-            padding-top: var(--peek);
         }
     }
 

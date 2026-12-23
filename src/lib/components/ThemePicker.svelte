@@ -1,9 +1,8 @@
 <script lang="ts">
     import { browser } from '$app/env';
     import { THEMES, type ThemeName } from '#lib/themes/index.ts';
-    import { switchTheme } from '#lib/themes/switch.ts';
+    import { chooseTheme } from '#lib/themes/switch.ts';
     import CheckMark from '#lib/ui/CheckMark.svelte';
-    import { setPreference } from '#api/settings.remote.ts';
 
     // PROPS
     let { current }: { current: ThemeName } = $props()
@@ -11,12 +10,10 @@
     // The page attribute holds the latest choice, the load data keeps the value of the first page load
     let selected = $derived(browser ? document.documentElement.dataset.theme as ThemeName : current)
 
-    // REVEAL FROM THE POINTER | keyboard clicks report no position, those reveal from the center
     function choose(theme: ThemeName, event: MouseEvent){
         if(theme === selected) return
         selected = theme
-        setPreference({ name: 'theme', value: theme }).catch(() => {})      // The switch itself must not wait for the network
-        switchTheme(theme, event.detail === 0 ? undefined : { x: event.clientX, y: event.clientY })
+        chooseTheme(theme, event)
     }
 </script>
 

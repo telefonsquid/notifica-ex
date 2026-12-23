@@ -19,6 +19,7 @@
     import ThemePicker from '#lib/components/ThemePicker.svelte'
     import UserAdmin from '#lib/components/UserAdmin.svelte'
     import ViewSettings from '#lib/components/ViewSettings.svelte'
+    import { freeName } from '#lib/free_name.ts'
     import { linkedView, NEW_VIEW } from '#lib/links.ts'
     import { randomLabelColor } from '#lib/note_colors.ts'
     import { onCollectionChange } from '#lib/realtime.ts'
@@ -63,7 +64,7 @@
         if(barPick === actions) barPick = null      // a later pick still on its way stays
     }
 
-        // SECTIONS | each one lives here, the tabs and the stage follow | the app group sits apart from the settings
+    // SECTIONS | each one lives here, the tabs and the stage follow | the app group sits apart from the settings
     const SECTIONS = [
         { id: 'appearance', label: 'Appearance', icon: Palette, body: appearanceSection },
         { id: 'views', label: 'Views', icon: PanelsTopLeft, body: viewsSection },
@@ -76,7 +77,9 @@
         { id: 'changelog', label: 'Changelog', icon: ScrollText, body: changelogSection, group: 'app' }
     ]
 
-    let sections = $derived(SECTIONS.filter((section) => !section.admin || hasPermission(data.user, 'admin')))
+    let sections = $derived(SECTIONS
+        .filter((section) => !section.admin || hasPermission(data.user, 'admin'))
+        .map((section, index, all) => ({ ...section, opensGroup: index > 0 && section.group !== all[index - 1].group })))
 
     const scroll = new SettingsScroll(() => sections.map((section) => section.id))
 
@@ -98,17 +101,13 @@
         requestAnimationFrame(() => scroll.go('views'))
     });
 
-    // NEW LABEL | named like the next free number, its name field takes the focus to be renamed
+    // NEW LABEL | its name field takes the focus to be renamed
     let creatingLabel = $state(false)
     let freshLabel = $state<string | null>(null)
 
     async function addLabel(){
         creatingLabel = true
-        const taken = new Set(labels.map((label) => label.name.toLowerCase()))
-        let number = labels.length + 1
-        while(taken.has(`label ${number}`)) number++
-
-        const created = await safeAction(createLabel({ name: `Label ${number}`, color: randomLabelColor() }))
+        const created = await safeAction(createLabel({ name: freeName('Label', labels), color: randomLabelColor() }))
         if(created) freshLabel = created.id
         creatingLabel = false
     }
@@ -208,8 +207,8 @@
     <!-- STAGE | scrolls on its own, the tabs follow the section at its top -->
     <div bind:this={scroll.stage} class="stage" onscroll={scroll.follow} onscrollend={scroll.land}>
         <div class="track">
-            {#each sections as section, index (section.id)}
-                <SettingsSection id={section.id} title={section.label} opensGroup={index > 0 && section.group !== sections[index - 1].group}>
+            {#each sections as section (section.id)}
+                <SettingsSection id={section.id} title={section.label} opensGroup={section.opensGroup}>
                     {@render section.body()}
                 </SettingsSection>
             {/each}
