@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.5.2 · 2026-12-23
+
+- app and mcp share the label, stack and search rules
+- server error messages are read in one place
+- unsharing a note keeps the reminders of people who still see it through the link, they show once
+- removed comments that only restate the code
+- state machine and reminder docs name the right files
+- tests check results instead of repeating the code
+- added tests for note access, picked colors and free names
+- phone stream tests wait for lines instead of a timer
+- one card for every centered dialog
+- theme choice, fresh keys and links, free names and import sources are built in one place
+- stacks and account settings load before the page switches
+- untangled schemas from colors, limits and reminders
+- time and timezone helpers have a module of their own
+- password, passkey and phone sync limits are set once
+- one rule each for who may edit or lock a note
+- archiving, stacking by drag and undo toasts are built in one place
+- colors picked in the menu or by an ai count as picked, archiving over mcp unpins
+- one note access rule for people pickers
+- moved all stack upkeep into one module
+- disconnecting phones after a password change is one step
+- app and mcp share one implementation for duplicating notes, reminders and their history
+- fixed notes of the last view staying below a filtered view
+- leaving cards fade out again and folding stacks gather their notes
+- updated svelte to 5.60.2
+
 ## 0.5.1 · 2026-12-20
 
 - fixed the done pill's column and when narrow cards shorten a reminder
