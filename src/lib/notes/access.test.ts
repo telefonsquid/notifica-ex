@@ -20,6 +20,12 @@ describe('note access', () => {
         expect(canEdit({ ...note, linkMode: 'write' }, 'guest')).toBe(true)
     })
 
+    test('someone taken off the share list still sees a note they also joined by link', () => {
+        const both = { ...note, linkMode: 'read' as const, linked: ['friend'] }
+        expect(canSee({ ...both, shared: [] }, 'friend')).toBe(true)
+        expect(canSee({ ...both, shared: [], linkMode: '' }, 'friend')).toBe(false)
+    })
+
     test('only the owner locks, and only a private note without files', () => {
         const own = { ...note, shared: [] }
         expect(canLock(own, 'owner')).toBe(true)

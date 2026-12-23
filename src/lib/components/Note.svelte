@@ -128,7 +128,7 @@
 
     // The owner picks who else sees the note, the others see whose it is
     let names = $derived(new Map(people.map((person) => [person.id, person.name])))
-    let others = $derived((owned ? [...extras.shared, ...extras.linked] : [note!.owner, ...extras.shared.filter((person) => person !== me)]).map((person) => ({ id: person, name: names.get(person) ?? 'Someone' })))
+    let others = $derived((owned ? [...new Set([...extras.shared, ...extras.linked])] : [note!.owner, ...extras.shared.filter((person) => person !== me)]).map((person) => ({ id: person, name: names.get(person) ?? 'Someone' })))
     let ownerTip = $derived(`From ${others[0]?.name}`)
 
     // Files and people change here before the stored note follows

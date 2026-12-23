@@ -4,7 +4,7 @@ import { idSchema } from '#lib/schemas/base.ts';
 import { keyOf } from '#lib/notes/note_crypto.ts';
 import { fileNameSchema, noteContentSchema, notePositionSchema, sealedSchema } from '#lib/schemas/notes.ts';
 import { error } from '@sveltejs/kit';
-import { collaboratorChanges, deleteRemindersOn, getAllNotesFor, ownLabels, removeFor, requireEditableNote, requireOwnNote } from '#lib/server/note_access.ts';
+import { collaboratorChanges, dropLostReminders, getAllNotesFor, ownLabels, removeFor, requireEditableNote, requireOwnNote } from '#lib/server/note_access.ts';
 import { peopleFor } from '#lib/server/contacts.ts';
 import { duplicateFor } from '#lib/server/note_duplicate.ts';
 import { removeNoteFile } from '#lib/server/note_files.ts';
@@ -125,8 +125,7 @@ export const shareNote = command(z.object({ id: idSchema, people: z.array(idSche
     const note = unwrap(await updateOnePartial('notes', id, { shared }), 'Could not share the note.')
 
     // Whoever lost the note loses their reminders on it too, they would push about something they can't open
-    const removed = stored.shared.filter((person) => !shared.includes(person))
-    unwrap(await deleteRemindersOn(id, removed), 'Could not remove their reminders.')
+    await dropLostReminders(note, stored.shared)
 
     return note
 

@@ -1,4 +1,4 @@
-import { canEdit } from '#lib/notes/access.ts';
+import { canEdit, canSee } from '#lib/notes/access.ts';
 import type { FetchOptions } from '#lib/schemas/base.ts';
 import type { Note, NoteContent } from '#lib/schemas/notes.ts';
 import { deleteOne, getAllOwned, getOwned, run } from '#lib/server/queries.ts';
@@ -58,9 +58,10 @@ export async function ownLabels(owner: string, ids: string[]): Promise<string[]>
     return [...new Set(ids)].filter((id) => own.has(id))
 }
 
-// Reminders people set on a note they no longer see | their history stays theirs
-export async function deleteRemindersOn(note: string, owners: string[]) {
-    return run((pb) => dropReminders(pb, note, owners))
+// Takes the note as it is stored now | someone taken off one list may still see it through the other, their history stays theirs either way
+export async function dropLostReminders(note: Note, people: string[]) {
+    const gone = people.filter((person) => !canSee(note, person))
+    unwrap(await run((pb) => dropReminders(pb, note.id, gone)), 'Could not remove their reminders.')
 }
 
 async function dropReminders(pb: PocketBase, note: string, owners: string[]) {

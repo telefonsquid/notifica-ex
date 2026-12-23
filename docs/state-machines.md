@@ -134,7 +134,7 @@ Archive has no state of its own: `archiveChange()` in `#lib/notes/notes.ts` sets
 | From | Event | To | Notes |
 |---|---|---|---|
 | Nobody | owner adds them, they are a contact or already on one of the owner's notes (any active account for an admin) | Collaborator | `peopleFor()`, anyone else is dropped |
-| Collaborator | owner removes them, or `removeNote` on a note they don't own | Nobody | Their reminders go (`deleteRemindersOn`), history stays |
+| Collaborator | owner removes them, or `removeNote` on a note they don't own | Nobody | Their reminders go (`dropLostReminders`), history stays |
 | Collaborator | note deleted | Nobody | Cascade |
 
 Invariant: nobody but the owner changes pin, archive, labels, order or membership, the server strips those fields.

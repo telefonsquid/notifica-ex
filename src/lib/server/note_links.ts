@@ -2,7 +2,7 @@ import { canSee } from '#lib/notes/access.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import type { LinkedNote, Note, NoteLinkMode } from '#lib/schemas/notes.ts';
 import type { User } from '#lib/schemas/users.ts';
-import { deleteRemindersOn } from '#lib/server/note_access.ts';
+import { dropLostReminders } from '#lib/server/note_access.ts';
 import { findOne, getOne, updateOnePartial } from '#lib/server/queries.ts';
 import { orNull, unwrap } from '#lib/server/result.ts';
 import { error } from '@sveltejs/kit';
@@ -60,7 +60,7 @@ export async function setLink(note: Note, mode: NoteLinkMode, renew: boolean) {
 
     if(!mode){
         const saved = unwrap(await updateOnePartial('notes', note.id, { linkMode: '', linkToken: '', linked: [] } as Partial<Note>), 'Could not turn the link off.')
-        await dropLinked(note, note.linked)
+        await dropLostReminders(saved, note.linked)
         return saved
     }
 
@@ -70,12 +70,6 @@ export async function setLink(note: Note, mode: NoteLinkMode, renew: boolean) {
 
 export async function removeLinked(note: Note, person: string) {
     const saved = unwrap(await updateOnePartial('notes', note.id, { 'linked-': [person] } as Partial<Note>), 'Could not remove them.')
-    await dropLinked(note, [person])
+    await dropLostReminders(saved, [person])
     return saved
-}
-
-// Reminders of people who lost the note | someone it is also shared with keeps theirs
-async function dropLinked(note: Note, people: string[]) {
-    const gone = people.filter((person) => !note.shared.includes(person))
-    unwrap(await deleteRemindersOn(note.id, gone), 'Could not remove their reminders.')
 }
