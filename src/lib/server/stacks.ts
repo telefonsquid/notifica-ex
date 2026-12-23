@@ -4,9 +4,14 @@ import { deleteOne, getAll, getAllOwned, run, updateOnePartial } from '#lib/serv
 import { unwrap } from '#lib/server/result.ts';
 
 /*
-    Stack upkeep the remote functions and note removal share. A stack lives only while it holds two notes,
+    Stack upkeep the remote functions, note removal and the dispatch run share. A stack lives only while it holds two notes,
     the browser shows one with fewer as loose notes and the server drops it here.
 */
+
+// Everyone's stacks with this note in them
+async function stacksHolding(note: string) {
+    return run((pb) => pb.collection('stacks').getFullList<Stack>({ filter: pb.filter('notes.id ?= {:note}', { note }) }))
+}
 
 // A stack left with fewer than two notes falls apart
 export async function keepOnly(stack: Stack, notes: string[]) {
@@ -22,7 +27,7 @@ export async function pruneStacks() {
 
 // Someone who leaves a shared note takes it out of their own stacks
 export async function dropFromStacks(user: string, note: string) {
-    const stacks = unwrap(await run((pb) => pb.collection('stacks').getFullList({ filter: pb.filter('owner = {:user} && notes.id ?= {:note}', { user, note }) }) as Promise<Stack[]>), 'Could not load stacks.')
+    const stacks = unwrap(await stacksHolding(note), 'Could not load stacks.').filter((stack) => stack.owner === user)
     for(const stack of stacks) await keepOnly(stack, stack.notes.filter((id) => id !== note))
 }
 
@@ -35,4 +40,19 @@ export async function placeBeside(user: string, original: string, copy: string) 
 
     const notes = stack.notes.toSpliced(stack.notes.indexOf(original) + 1, 0, copy)
     unwrap(await updateOnePartial('stacks', stack.id, { notes }), 'Could not add the copy to the stack.')
+}
+
+// A note that goes off heads every stack it sits in, whoever's stack it is | answers what failed, the dispatch run goes on either way
+export async function liftInStacks(note: string) {
+
+    const stacks = await stacksHolding(note)
+    if(!stacks.success) return [stacks.error]
+
+    const failed: string[] = []
+    for(const stack of stacks.data){
+        if(stack.notes[0] === note) continue
+        const lifted = await updateOnePartial('stacks', stack.id, { notes: [note, ...stack.notes.filter((id) => id !== note)] })
+        if(!lifted.success) failed.push(lifted.error)
+    }
+    return failed
 }

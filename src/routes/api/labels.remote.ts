@@ -3,6 +3,7 @@ import { lastPriority } from '#lib/auto_colors.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { idSchema } from '#lib/schemas/base.ts';
 import { labelNameSchema, noteColorSchema } from '#lib/schemas/notes.ts';
+import { labelsOf } from '#lib/server/label_names.ts';
 import { deleteOne, getAllOwned, getOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
 import { command, query } from '#lib/server/remote_function_error_trace.ts';
 import { unwrap } from '#lib/server/result.ts';
@@ -14,7 +15,7 @@ import { getNotes } from '#api/notes.remote.ts';
 export const getLabels = query(async () => {
 
     const me = signedIn()
-    return unwrap(await getAllOwned('labels', me.id, { sort: 'name' }), 'Could not load labels.')
+    return labelsOf(me.id)
 
 });
 

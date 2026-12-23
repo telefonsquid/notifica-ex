@@ -2,6 +2,7 @@ import { LIMITS } from '#lib/schema_limits.ts';
 import type { InviteSummary } from '#lib/schemas/contacts.ts';
 import type { Person } from '#lib/schemas/notes.ts';
 import type { User } from '#lib/schemas/users.ts';
+import { getAllNotesFor } from '#lib/server/note_access.ts';
 import { deleteOne, findOne, getAll, getAllOwned, getOne, getOwned, insertOnePartial, run } from '#lib/server/queries.ts';
 import { orNull, unwrap } from '#lib/server/result.ts';
 import { hasPermission } from '#lib/user.ts';
@@ -132,11 +133,7 @@ export async function peopleFor(user: User): Promise<Person[]> {
     const everyone = await activePeople()
     if(hasPermission(user, 'admin')) return everyone
 
-    const notes = unwrap(await run((pb) => {
-        const filter = pb.filter('owner = {:me} || shared.id ?= {:me} || (linkMode != "" && linked.id ?= {:me})', { me: user.id })
-        return pb.collection('notes').getFullList<{ owner: string, shared: string[], linked: string[] }>({ filter, fields: 'owner,shared,linked' })
-    }), 'Could not load people.')
-
+    const notes = unwrap(await getAllNotesFor(user.id, { fields: 'owner,shared,linked' }), 'Could not load people.')
     const known = await contactIds(user.id)
     known.add(user.id)
     for(const note of notes) for(const id of [note.owner, ...note.shared]) known.add(id)
