@@ -6,11 +6,10 @@ import { reminderRuleSchema } from '#lib/schemas/reminders.ts';
 import { ntfyTopicSchema, pushSubscriptionSchema } from '#lib/schemas/users.ts';
 import { streamSubject } from '#lib/server/app_stream.ts';
 import { deliverTest } from '#lib/server/delivery.ts';
-import { requireNote } from '#lib/server/note_access.ts';
-import { completeEarly, getNewestOpenOccurrence, getOccurrenceAt, getOccurrences, getOpenOccurrences, setDone, snooze } from '#lib/server/occurrences.ts';
+import { checkOffNewest, completeEarly, getOccurrenceAt, getOpenOccurrences, historyOf, setDone, setOneDone, snooze } from '#lib/server/occurrences.ts';
 import { parseSlot } from '#lib/server/push.ts';
 import { deleteOne, findOne, getAllOwned, getOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
-import { ruleFields } from '#lib/server/reminder_rules.ts';
+import { changeReminder, deleteReminder, requireReminder, storeReminder } from '#lib/server/reminder_rules.ts';
 import { command, query } from '#lib/server/remote_function_error_trace.ts';
 import { orNull, unwrap } from '#lib/server/result.ts';
 import { signedIn } from '#lib/server/signed_in.ts';
@@ -26,26 +25,20 @@ export const getReminders = query(async () => {
 
 });
 
-// A note holds as many as wanted
 export const addReminder = command(reminderRuleSchema.extend({ note: idSchema }), async ({ note, ...rule }) => {
 
     const me = signedIn()
-    await requireNote(note, me.id)
-
-    const reminder = unwrap(await insertOnePartial('reminders', { ...ruleFields(rule), note, owner: me.id }), 'Could not save the reminder.')
+    const reminder = await storeReminder(me.id, note, rule)
 
     await getReminders().refresh()
     return reminder
 
 });
 
-// A changed rule starts over, the history stays
 export const updateReminder = command(reminderRuleSchema.extend({ id: idSchema }), async ({ id, ...rule }) => {
 
     const me = signedIn()
-    unwrap(await getOwned('reminders', id, me.id), 'Reminder not found.')
-
-    const reminder = unwrap(await updateOnePartial('reminders', id, ruleFields(rule)), 'Could not save the reminder.')
+    const reminder = await changeReminder(me.id, id, rule)
 
     await getReminders().refresh()
     return reminder
@@ -55,8 +48,7 @@ export const updateReminder = command(reminderRuleSchema.extend({ id: idSchema }
 export const removeReminder = command(idSchema, async (id) => {
 
     const me = signedIn()
-    unwrap(await getOwned('reminders', id, me.id), 'Reminder not found.')
-    unwrap(await deleteOne('reminders', id), 'Could not remove the reminder.')
+    await deleteReminder(me.id, id)
 
     await getReminders().refresh()
     return true
@@ -67,9 +59,7 @@ export const removeReminder = command(idSchema, async (id) => {
 export const setReminderDone = command(idSchema, async (id) => {
 
     const me = signedIn()
-    unwrap(await getOwned('reminders', id, me.id), 'Reminder not found.')
-    const occurrence = unwrap(await getNewestOpenOccurrence(id), 'Nothing left to check off.')
-    unwrap(await setDone([occurrence], true), 'Could not check off the reminder.')
+    await checkOffNewest(me.id, id)
 
     await getReminders().refresh()
     return true
@@ -82,7 +72,7 @@ export const setReminderDone = command(idSchema, async (id) => {
 export const completeReminderEarly = command(idSchema, async (id) => {
 
     const me = signedIn()
-    const reminder = unwrap(await getOwned('reminders', id, me.id), 'Reminder not found.')
+    const reminder = await requireReminder(id, me.id)
     if(!reminder.task) error(400, 'This reminder has no Done button.')
     if(!await completeEarly(reminder)) error(409, 'This time is about to go off.')
 
@@ -97,23 +87,17 @@ export const completeReminderEarly = command(idSchema, async (id) => {
 export const getHistory = query(z.object({ note: idSchema, limit: z.number().int().min(1).max(LIMITS.PAGE_SIZE) }), async ({ note, limit }) => {
 
     const me = signedIn()
-    const [page, open] = await Promise.all([getOccurrences(note, me.id, limit), getOpenOccurrences(note, me.id)])
-    const { items, totalItems } = unwrap(page, 'Could not load the history.')
-    return { items, total: totalItems, open: unwrap(open, 'Could not load the history.').length }
+    return historyOf(note, me.id, limit)
 
 });
 
-// Done and undo for any time in the history
 export const setOccurrenceDone = command(z.object({ id: idSchema, done: z.boolean() }), async ({ id, done }) => {
 
     const me = signedIn()
-    const occurrence = unwrap(await getOwned('occurrences', id, me.id), 'Occurrence not found.')
-    if(!occurrence.task) error(400, 'This reminder had no Done button.')
-
-    const [updated] = unwrap(await setDone([occurrence], done), 'Could not update the reminder.')
+    const occurrence = await setOneDone(me.id, id, done)
 
     await getReminders().refresh()
-    return updated ?? occurrence
+    return occurrence
 
 });
 

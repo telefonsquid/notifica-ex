@@ -24,7 +24,7 @@ export async function importNotes(owner: string, notes: CheckedImport[]): Promis
 
         // Twice in one batch counts once
         existing.add(id)
-        const labelled = await labelIds(owner, names, true, labels)
+        const labelled = await labelIds(owner, names, labels)
         unwrap(await insertOnePartial('notes', { ...content, id, labels: labelled, owner }), `Could not import ${content.title || 'a note'}.`)
 
         // Notes already there keep the reminders they have

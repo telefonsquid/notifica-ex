@@ -3,8 +3,10 @@ import { LIMITS } from '#lib/schema_limits.ts';
 import type { Occurrence, Reminder } from '#lib/schemas/reminders.ts';
 import { dismiss } from '#lib/server/app_stream.ts';
 import { slotOf } from '#lib/server/push.ts';
-import { deleteOne, findOne, getOne, insertOnePartial, run, updateOnePartial } from '#lib/server/queries.ts';
+import { deleteOne, findOne, getOne, getOwned, insertOnePartial, run, updateOnePartial } from '#lib/server/queries.ts';
+import { requireReminder } from '#lib/server/reminder_rules.ts';
 import { orNull, unwrap } from '#lib/server/result.ts';
+import { error } from '@sveltejs/kit';
 import type PocketBase from 'pocketbase';
 import type { ListResult } from 'pocketbase';
 
@@ -31,8 +33,15 @@ export async function getSettledSince(owner: string, after: Date, limit: number)
     })
 }
 
+// The newest times on a note and how many are still open in total
+export async function historyOf(note: string, owner: string, limit: number) {
+    const [page, open] = await Promise.all([getOccurrences(note, owner, limit), getOpenOccurrences(note, owner)])
+    const { items, totalItems } = unwrap(page, 'Could not load the history.')
+    return { items, total: totalItems, open: unwrap(open, 'Could not load the history.').length }
+}
+
 // Newest first, one page at a time since a minute reminder logs a lot
-export async function getOccurrences(note: string, owner: string, perPage: number) {
+async function getOccurrences(note: string, owner: string, perPage: number) {
     return run((pb) => {
         const filter = pb.filter('note = {:note} && owner = {:owner}', { note, owner })
         return pb.collection('occurrences').getList(1, perPage, { filter, sort: '-at,-created' }) as Promise<ListResult<Occurrence>>
@@ -52,7 +61,7 @@ export async function getOccurrenceAt(reminder: string, at: Date) {
     return orNull(await findOne('occurrences', 'reminder = {:reminder} && at = {:at}', undefined, { reminder, at: pbTime(at) }), 'Occurrence not found.')
 }
 
-export async function getNewestOpenOccurrence(reminder: string) {
+async function getNewestOpenOccurrence(reminder: string) {
     return findOne('occurrences', `reminder = {:reminder} && ${OPEN}`, { sort: '-at' }, { reminder })
 }
 
@@ -101,6 +110,23 @@ export async function setDone(occurrences: Checkable[], done: boolean, comment?:
         }
         return updated
     })
+}
+
+// Ticks off the newest time of a reminder still open
+export async function checkOffNewest(owner: string, reminder: string) {
+    await requireReminder(reminder, owner)
+    const occurrence = unwrap(await getNewestOpenOccurrence(reminder), 'Nothing left to check off.')
+    const [done] = unwrap(await setDone([occurrence], true), 'Could not check off the reminder.')
+    return done ?? occurrence
+}
+
+// Done and undo for any time in the history
+export async function setOneDone(owner: string, id: string, done: boolean, comment?: string) {
+    const occurrence = unwrap(await getOwned('occurrences', id, owner), 'Occurrence not found.')
+    if(!occurrence.task) error(400, 'This reminder had no Done button.')
+
+    const [updated] = unwrap(await setDone([occurrence], done, comment), 'Could not update the reminder.')
+    return updated ?? occurrence
 }
 
 // The slots phones know these times by

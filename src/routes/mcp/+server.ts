@@ -2,7 +2,7 @@ import { userForKey } from '#lib/server/api_keys.ts';
 import { answer, failure } from '#lib/server/mcp/protocol.ts';
 import { json } from '@sveltejs/kit';
 
-// A note body is 20000 characters, the rest of a message is small
+// A note body is up to LIMITS.NOTE_BODY characters, the rest of a message is small
 const MAX_BODY = 256 * 1024
 
 // One JSON-RPC message per POST, as an API key's owner

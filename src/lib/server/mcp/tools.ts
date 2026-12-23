@@ -1,5 +1,5 @@
 import { tasksOf, toggleTask } from '#lib/notes/markdown.ts';
-import { contentOf, freshDefaults } from '#lib/notes/notes.ts';
+import { freshDefaults } from '#lib/notes/notes.ts';
 import { describeRule } from '#lib/reminders/reminders.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { idSchema, limitedText } from '#lib/schemas/base.ts';
@@ -7,15 +7,15 @@ import { fileNameSchema, labelNameSchema, noteColorSchema, noteContentSchema, ty
 import { reminderRuleSchema, type Occurrence, type Reminder } from '#lib/schemas/reminders.ts';
 import type { User } from '#lib/schemas/users.ts';
 import { findLabel, labelIds, labelsOf } from '#lib/server/label_names.ts';
-import { collaboratorChanges, getAllNotesFor, ownLabels, requireEditableNote, requireNote } from '#lib/server/note_access.ts';
+import { collaboratorChanges, getAllNotesFor, requireEditableNote, requireNote } from '#lib/server/note_access.ts';
+import { duplicateFor } from '#lib/server/note_duplicate.ts';
 import { checkFile, checkRoom } from '#lib/server/note_file_routes.ts';
-import { addNoteFile, duplicateWithFiles, removeNoteFile } from '#lib/server/note_files.ts';
-import { getNewestOpenOccurrence, getOccurrences, getOpenOccurrences, setDone } from '#lib/server/occurrences.ts';
-import { fetchRemoteImage } from '#lib/server/remote_image.ts';
-import { deleteOne, getAllOwned, getOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
-import { ruleFields } from '#lib/server/reminder_rules.ts';
+import { addNoteFile, removeNoteFile } from '#lib/server/note_files.ts';
+import { checkOffNewest, historyOf, setOneDone } from '#lib/server/occurrences.ts';
+import { fetchRemoteImage, MAX_EDGE } from '#lib/server/remote_image.ts';
+import { deleteOne, getAllOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
+import { changeReminder, deleteReminder, storeReminder } from '#lib/server/reminder_rules.ts';
 import { unwrap } from '#lib/server/result.ts';
-import { placeBeside } from '#lib/server/stacks.ts';
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 
@@ -111,9 +111,10 @@ const createNote = tool({
     }),
     run: async ({ labels: wanted, ...content }, user) => {
         if(!content.title && !content.body) error(400, 'A note needs a title or a body.')
-        const labels = await labelIds(user.id, wanted)
+        const known = await labelsOf(user.id)
+        const labels = await labelIds(user.id, wanted, known)
         const note = unwrap(await insertOnePartial('notes', { ...freshDefaults(content, user.noteColor), labels, archived: false, owner: user.id }), 'Could not save the note.')
-        return summaryOf(note, await labelsOf(user.id), user)
+        return summaryOf(note, known, user)
     }
 })
 
@@ -143,14 +144,15 @@ const updateNote = tool({
         if(!owned && (touchesLabels || changes.pinned !== undefined || changes.archived !== undefined)) error(403, 'Only the owner can change pin, archive and labels of this note.')
 
         const update: Partial<Note> = owned ? { ...changes } : collaboratorChanges(changes)
+        const known = await labelsOf(user.id)
         if(touchesLabels){
-            const removed = new Set(await labelIds(user.id, remove_labels ?? [], false))
-            const kept = replaced ? await labelIds(user.id, replaced) : note.labels
-            update.labels = [...new Set([...kept, ...await labelIds(user.id, add_labels ?? [])])].filter((label) => !removed.has(label))
+            const removed = new Set(remove_labels?.map((label) => findLabel(known, label)?.id))
+            const kept = replaced ? await labelIds(user.id, replaced, known) : note.labels
+            update.labels = [...new Set([...kept, ...await labelIds(user.id, add_labels ?? [], known)])].filter((label) => !removed.has(label))
         }
 
         const saved = unwrap(await updateOnePartial('notes', id, update), 'Could not save the note.')
-        return summaryOf(saved, await labelsOf(user.id), user)
+        return summaryOf(saved, known, user)
     }
 })
 
@@ -181,12 +183,7 @@ const duplicateNote = tool({
     readOnly: false,
     input: z.object({ id: idSchema }),
     run: async ({ id }, user) => {
-        const stored = await requireNote(id, user.id)
-        const content = contentOf(stored)
-        const labels = await ownLabels(user.id, content.labels)
-        const copy = await duplicateWithFiles(stored, { ...content, labels, owner: user.id, sealed: stored.sealed })
-        await placeBeside(user.id, id, copy.id)
-        return summaryOf(copy, await labelsOf(user.id), user)
+        return summaryOf(await duplicateFor(user.id, id), await labelsOf(user.id), user)
     }
 })
 
@@ -196,7 +193,7 @@ const duplicateNote = tool({
 const addNoteImage = tool({
     name: 'add_note_image',
     title: 'Attach an image to a note',
-    description: 'Downloads the picture at an https address and attaches it to the note as an image. It is shrunk to at most 900 px and saved as WebP, so the original can be any size. Call it once per image, a note holds up to 12.',
+    description: `Downloads the picture at an https address and attaches it to the note as an image. It is shrunk to at most ${MAX_EDGE} px and saved as WebP, so the original can be any size. Call it once per image, a note holds up to ${LIMITS.NOTE_IMAGES}.`,
     readOnly: false,
     input: z.object({ id: idSchema, url: z.url({ protocol: /^https$/ }).max(LIMITS.IMAGE_URL).describe('Direct address of the image file') }),
     run: async ({ id, url }, user) => {
@@ -309,6 +306,13 @@ const listStacks = tool({
 
 
 // REMINDERS ==================================================================================================
+const ruleInput = reminderRuleSchema.extend({
+    repeat: reminderRuleSchema.shape.repeat.default('never'),
+    every: reminderRuleSchema.shape.every.default(1),
+    task: z.boolean().default(false),
+    timezone: reminderRuleSchema.shape.timezone.describe('IANA zone like Europe/Berlin, keeps the clock time across daylight saving')
+})
+
 const listReminders = tool({
     name: 'list_reminders',
     title: 'List reminders',
@@ -326,17 +330,9 @@ const createReminder = tool({
     title: 'Set a reminder',
     description: 'Sets a reminder on a note, sent as a push notification. at is the first time, as ISO 8601 with offset. repeat with every sets the step, i.e. repeat "hours" every 16. weekdays takes mo to su for repeat "weekdays". task adds a Done button.',
     readOnly: false,
-    input: reminderRuleSchema.extend({
-        note: idSchema,
-        repeat: reminderRuleSchema.shape.repeat.default('never'),
-        every: reminderRuleSchema.shape.every.default(1),
-        task: z.boolean().default(false),
-        timezone: reminderRuleSchema.shape.timezone.describe('IANA zone like Europe/Berlin, keeps the clock time across daylight saving')
-    }),
+    input: ruleInput.extend({ note: idSchema }),
     run: async ({ note, ...rule }, user) => {
-        await requireNote(note, user.id)
-        const reminder = unwrap(await insertOnePartial('reminders', { ...ruleFields(rule), note, owner: user.id }), 'Could not save the reminder.')
-        return reminderOf(reminder)
+        return reminderOf(await storeReminder(user.id, note, rule))
     }
 })
 
@@ -345,17 +341,9 @@ const updateReminder = tool({
     title: 'Change a reminder',
     description: 'Replaces the rule of a reminder, give the whole rule as create_reminder takes it. A changed rule starts over, its history stays.',
     readOnly: false,
-    input: reminderRuleSchema.extend({
-        id: idSchema,
-        repeat: reminderRuleSchema.shape.repeat.default('never'),
-        every: reminderRuleSchema.shape.every.default(1),
-        task: z.boolean().default(false),
-        timezone: reminderRuleSchema.shape.timezone.describe('IANA zone like Europe/Berlin, keeps the clock time across daylight saving')
-    }),
+    input: ruleInput.extend({ id: idSchema }),
     run: async ({ id, ...rule }, user) => {
-        unwrap(await getOwned('reminders', id, user.id), 'Reminder not found.')
-        const reminder = unwrap(await updateOnePartial('reminders', id, ruleFields(rule)), 'Could not save the reminder.')
-        return reminderOf(reminder)
+        return reminderOf(await changeReminder(user.id, id, rule))
     }
 })
 
@@ -366,9 +354,8 @@ const getReminderHistory = tool({
     readOnly: true,
     input: z.object({ note: idSchema, limit: z.number().int().min(1).max(100).default(20) }),
     run: async ({ note, limit }, user) => {
-        const [page, open] = await Promise.all([getOccurrences(note, user.id, limit), getOpenOccurrences(note, user.id)])
-        const { items, totalItems } = unwrap(page, 'Could not load the history.')
-        return { total: totalItems, open: unwrap(open, 'Could not load the history.').length, items: items.map(occurrenceOf) }
+        const { total, open, items } = await historyOf(note, user.id, limit)
+        return { total, open, items: items.map(occurrenceOf) }
     }
 })
 
@@ -379,10 +366,7 @@ const checkOffReminder = tool({
     readOnly: false,
     input: z.object({ id: idSchema }),
     run: async ({ id }, user) => {
-        unwrap(await getOwned('reminders', id, user.id), 'Reminder not found.')
-        const occurrence = unwrap(await getNewestOpenOccurrence(id), 'Nothing left to check off.')
-        const [done] = unwrap(await setDone([occurrence], true), 'Could not check off the reminder.')
-        return occurrenceOf(done ?? occurrence)
+        return occurrenceOf(await checkOffNewest(user.id, id))
     }
 })
 
@@ -393,15 +377,11 @@ const setOccurrenceDone = tool({
     readOnly: false,
     input: z.object({ id: idSchema, done: z.boolean(), comment: z.string().trim().max(LIMITS.OCCURRENCE_COMMENT).optional() }),
     run: async ({ id, done, comment }, user) => {
-        const occurrence = unwrap(await getOwned('occurrences', id, user.id), 'Occurrence not found.')
-        if(!occurrence.task) error(400, 'This reminder had no Done button.')
-
-        const [updated] = unwrap(await setDone([occurrence], done, comment), 'Could not update the reminder.')
-        return occurrenceOf(updated ?? occurrence)
+        return occurrenceOf(await setOneDone(user.id, id, done, comment))
     }
 })
 
-const deleteReminder = tool({
+const removeReminder = tool({
     name: 'delete_reminder',
     title: 'Remove a reminder',
     description: 'Removes one of the user\'s reminders. Its history stays.',
@@ -409,13 +389,12 @@ const deleteReminder = tool({
     destructive: true,
     input: z.object({ id: idSchema }),
     run: async ({ id }, user) => {
-        unwrap(await getOwned('reminders', id, user.id), 'Reminder not found.')
-        unwrap(await deleteOne('reminders', id), 'Could not remove the reminder.')
+        await deleteReminder(user.id, id)
         return { removed: id }
     }
 })
 
-export const TOOLS: Tool[] = [searchNotes, getNote, createNote, updateNote, setTask, duplicateNote, addNoteImage, removeNoteFileTool, listLabels, createLabel, updateLabel, deleteLabel, listStacks, listReminders, createReminder, updateReminder, getReminderHistory, checkOffReminder, setOccurrenceDone, deleteReminder]
+export const TOOLS: Tool[] = [searchNotes, getNote, createNote, updateNote, setTask, duplicateNote, addNoteImage, removeNoteFileTool, listLabels, createLabel, updateLabel, deleteLabel, listStacks, listReminders, createReminder, updateReminder, getReminderHistory, checkOffReminder, setOccurrenceDone, removeReminder]
 
 
 

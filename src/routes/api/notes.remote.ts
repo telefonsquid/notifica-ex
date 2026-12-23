@@ -1,18 +1,17 @@
 import z from 'zod';
-import { contentOf } from '#lib/notes/notes.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { idSchema } from '#lib/schemas/base.ts';
 import { keyOf } from '#lib/notes/note_crypto.ts';
 import { fileNameSchema, noteContentSchema, notePositionSchema, sealedSchema } from '#lib/schemas/notes.ts';
 import { error } from '@sveltejs/kit';
-import { collaboratorChanges, deleteRemindersOn, getAllNotesFor, ownLabels, removeFor, requireEditableNote, requireNote, requireOwnNote } from '#lib/server/note_access.ts';
+import { collaboratorChanges, deleteRemindersOn, getAllNotesFor, ownLabels, removeFor, requireEditableNote, requireOwnNote } from '#lib/server/note_access.ts';
 import { peopleFor } from '#lib/server/contacts.ts';
-import { duplicateWithFiles, removeNoteFile } from '#lib/server/note_files.ts';
+import { duplicateFor } from '#lib/server/note_duplicate.ts';
+import { removeNoteFile } from '#lib/server/note_files.ts';
 import { insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
 import { unwrap } from '#lib/server/result.ts';
 import { command, query } from '#lib/server/remote_function_error_trace.ts';
 import { signedIn } from '#lib/server/signed_in.ts';
-import { placeBeside } from '#lib/server/stacks.ts';
 import { getReminders } from '#api/reminders.remote.ts';
 import { getStacks } from '#api/stacks.remote.ts';
 
@@ -34,17 +33,10 @@ export const createNote = command(noteContentSchema, async (content) => {
 
 });
 
-// Copies leave reminders and sharing behind | someone else's labels stay with them, a stack takes the copy right behind the original
 export const duplicateNote = command(idSchema, async (id) => {
 
     const me = signedIn()
-    const stored = await requireNote(id, me.id)
-
-    const content = contentOf(stored)
-    const labels = await ownLabels(me.id, content.labels)
-    const copy = await duplicateWithFiles(stored, { ...content, labels, owner: me.id, sealed: stored.sealed })
-
-    await placeBeside(me.id, id, copy.id)
+    const copy = await duplicateFor(me.id, id)
     await getStacks().refresh()
     return copy
 
