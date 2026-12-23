@@ -28,16 +28,7 @@ export function endStreams(user: string) {
 }
 
 // How many phones got it | one that is away now catches up from the history once it reconnects
-export function broadcast(user: string, push: Push) {
-    return sendAll(user, push)
-}
-
-// Clears what was checked off elsewhere | a phone that is away clears it on its next schedule sync
-export function dismiss(user: string, slots: string[]) {
-    return slots.length ? sendAll(user, { dismiss: slots }) : 0
-}
-
-function sendAll(user: string, line: Line) {
+export function broadcast(user: string, line: Line) {
     const own = listeners.get(user)
     if(!own) return 0
     let reached = 0
@@ -50,6 +41,11 @@ function sendAll(user: string, line: Line) {
         }
     }
     return reached
+}
+
+// Clears what was checked off elsewhere | a phone that is away clears it on its next schedule sync
+export function dismiss(user: string, slots: string[]) {
+    return slots.length ? broadcast(user, { dismiss: slots }) : 0
 }
 
 // One line of json per notification, held open for as long as the phone stays connected | nothing in here may throw, a timer that throws ends the whole server

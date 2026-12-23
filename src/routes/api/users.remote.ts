@@ -2,7 +2,7 @@ import { idSchema } from '#lib/schemas/base.ts';
 import type { Person } from '#lib/schemas/notes.ts';
 import { changePasswordSchema, setPasswordSchema, startNoteLockSchema, userEditSchema, userInputSchema, userStateSchema, type User, type UserSummary } from '#lib/schemas/users.ts';
 import { endStreams } from '#lib/server/app_stream.ts';
-import { confirmPasswordReset, login, passwordMatches, renewStreamKey, requestPasswordReset, userOfToken } from '#lib/server/accounts.ts';
+import { confirmPasswordReset, disconnectPhones, login, passwordMatches, requestPasswordReset, userOfToken } from '#lib/server/accounts.ts';
 import { peopleFor } from '#lib/server/contacts.ts';
 import { removeFor } from '#lib/server/note_access.ts';
 import { deleteOne, findOne, getAll, getOne, insertOnePartial, run, updateOnePartial } from '#lib/server/queries.ts';
@@ -146,10 +146,8 @@ export const setPassword = command(setPasswordSchema, async ({ token, password, 
 
     unwrap(await confirmPasswordReset(token, password, passwordConfirm), 'This link has expired or was already used.')
 
-    // Phones that held the old password's key have to log in again | the token is proven by now
-    const user = userOfToken(token)!
-    unwrap(await renewStreamKey(user), 'The password changed, but phones stay connected. Try again later.')
-    endStreams(user)
+    const user = userOfToken(token)! // Proven by now
+    await disconnectPhones(user)
 
     // Locked notes stay sealed under the old key, nobody can open them now
     unwrap(await updateOnePartial('users', user, { noteLock: null }), 'The password changed, but locked notes could not be closed.')
@@ -167,10 +165,7 @@ export const changePassword = command(changePasswordSchema, async ({ oldPassword
 
     unwrap(await updateOnePartial('users', me.id, { password, passwordConfirm: password, noteLock }), 'Could not change the password.')
     unwrap(await login(me.email, password), 'The password changed, log in again with the new one.')
-
-    // Phones that held the old password's key have to log in again
-    unwrap(await renewStreamKey(me.id), 'The password changed, but phones stay connected. Try again later.')
-    endStreams(me.id)
+    await disconnectPhones(me.id)
 
     return true
 

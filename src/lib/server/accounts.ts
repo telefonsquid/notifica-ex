@@ -1,6 +1,7 @@
 import { INTERNAL_POCKETBASE_URL } from '$app/env/private';
 import { getRequestEvent } from '$app/server';
 import type { User } from '#lib/schemas/users.ts';
+import { endStreams } from '#lib/server/app_stream.ts';
 import { getOne, run, toResult } from '#lib/server/queries.ts';
 import { unwrap } from '#lib/server/result.ts';
 import { error, type RequestEvent } from '@sveltejs/kit';
@@ -18,9 +19,10 @@ export async function confirmPasswordReset(token: string, password: string, pass
     return run((pb) => pb.collection('users').confirmPasswordReset(token, password, passwordConfirm))
 }
 
-// Old stream keys stop working, the number is part of what they sign
-export async function renewStreamKey(user: string) {
-    return run((pb) => pb.collection('users').update(user, { 'streamEpoch+': 1 }))
+// Phones that held the old password's key have to log in again | the number is part of what stream keys sign, a phone hung up on before it changed would come right back
+export async function disconnectPhones(user: string) {
+    unwrap(await run((pb) => pb.collection('users').update(user, { 'streamEpoch+': 1 })), 'The password changed, but phones stay connected. Try again later.')
+    endStreams(user)
 }
 
 export async function login(email: string, password: string) {
