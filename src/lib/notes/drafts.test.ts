@@ -1,9 +1,10 @@
 import { afterSave, changedFields, fitted, holdSave, parseDraft, rescued, restoreOf, sameContent, saveOpenNotes } from '#lib/notes/drafts.ts';
+import { emptyNote } from '#lib/notes/notes.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import type { Note, NoteContent } from '#lib/schemas/notes.ts';
 import { describe, expect, test } from 'bun:test';
 
-const content = (title: string, body = ''): NoteContent => ({ title, body, color: '', labels: [], pinned: false, archived: false })
+const content = (title: string, body = ''): NoteContent => ({ ...emptyNote(), title, body })
 const note = (id: string, title: string, body = '') => ({ id, ...content(title, body) }) as Note
 
 describe('a draft the server would refuse', () => {
@@ -135,7 +136,8 @@ describe('edits on a note that is out of reach', () => {
 describe('comparing content', () => {
     test('looks at every field', () => {
         expect(sameContent(content('a'), content('a'))).toBe(true)
-        expect(sameContent(content('a'), { ...content('a'), pinned: true })).toBe(false)
-        expect(sameContent(content('a'), { ...content('a'), labels: ['x'] })).toBe(false)
+
+        const other: Required<NoteContent> = { title: 'b', body: 'b', color: 'mint', colorDefault: true, labels: ['x'], pinned: true, archived: true }
+        for(const [field, value] of Object.entries(other)) expect(sameContent(content('a'), { ...content('a'), [field]: value })).toBe(false)
     })
 })

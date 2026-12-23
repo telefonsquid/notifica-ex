@@ -3,26 +3,27 @@ import { markdownToText, renderMarkdown, sinkTask, tasksOf, toggleTask } from '#
 
 // CHECKLISTS ====================================================================================================
 // Cards tick tasks by their index among the rendered checkboxes, so all three must agree
-const SOURCES: Record<string, string> = {
-    plain: '- [ ] a\n- [x] b',
-    nested: '- [ ] a\n  - [ ] a1\n- [ ] b',
-    ordered: '1. [ ] one\n2. [x] two',
-    quote: '> - [ ] q\n- [ ] after',
-    fence: '```\n- [ ] not\n```\n- [ ] yes',
-    tildeFence: '~~~\n- [ ] no\n~~~\n- [ ] yes',
-    fenceInList: '- [ ] a\n  ```\n  - [ ] not\n  ```\n- [ ] b',
-    indentedCode: 'text\n\n    - [ ] code\n\n- [ ] yes',
-    noSpace: '- [ ]no-space\n- [ ] real',
-    empty: '- [ ]\n- [ ] b',
-    markers: '* [ ] s\n+ [X] p',
-    loose: '- [ ] a\n\n  continued\n- [ ] b',
-    comment: '<!-- - [ ] x -->\n- [ ] y',
+const SOURCES: Record<string, [string, boolean[]]> = {
+    plain: ['- [ ] a\n- [x] b', [false, true]],
+    nested: ['- [ ] a\n  - [ ] a1\n- [ ] b', [false, false, false]],
+    ordered: ['1. [ ] one\n2. [x] two', [false, true]],
+    quote: ['> - [ ] q\n- [ ] after', [false, false]],
+    fence: ['```\n- [ ] not\n```\n- [ ] yes', [false]],
+    tildeFence: ['~~~\n- [ ] no\n~~~\n- [ ] yes', [false]],
+    fenceInList: ['- [ ] a\n  ```\n  - [ ] not\n  ```\n- [ ] b', [false, false]],
+    indentedCode: ['text\n\n    - [ ] code\n\n- [ ] yes', [false]],
+    noSpace: ['- [ ]no-space\n- [ ] real', [false]],
+    empty: ['- [ ]\n- [ ] b', [false, false]],
+    markers: ['* [ ] s\n+ [X] p', [false, true]],
+    loose: ['- [ ] a\n\n  continued\n- [ ] b', [false, false]],
+    comment: ['<!-- - [ ] x -->\n- [ ] y', [false]],
 }
 
 describe('checklists', () => {
-    for(const [name, source] of Object.entries(SOURCES)){
+    for(const [name, [source, expected]] of Object.entries(SOURCES)){
         test(name, () => {
             const tasks = tasksOf(source)
+            expect(tasks).toEqual(expected)
             expect((renderMarkdown(source).match(/type="checkbox"/g) ?? []).length).toBe(tasks.length)
 
             tasks.forEach((done, index) => {

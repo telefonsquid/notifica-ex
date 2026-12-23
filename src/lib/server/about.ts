@@ -1,13 +1,11 @@
 import * as env from '$app/env/private';
+import { PB_VERSION_ROUTE } from '#lib/server/pocketbase_routes.ts';
 import { getPbAdminConnection } from '#lib/server/pocketbase_admin_connection.ts';
 
 export type ServerDetails = {
     pocketbase: string | null       // Null when the image predates the version hook or PocketBase is down
     ntfy: { state: 'off' | 'reachable' | 'unreachable', version: string | null }
 }
-
-// Route in pocketbase/cronjobs/about.pb.js
-export const PB_VERSION_ROUTE = '/api/notifica/version'
 
 // Both asked at once, a slow one must not hold up the page for long
 export async function serverDetails(): Promise<ServerDetails> {

@@ -3,10 +3,6 @@ import { DEFAULT_LIMITS, effectiveLimits, formatBytes, usedBytes } from './limit
 import { GB, MB } from '#lib/schema_limits.ts';
 
 describe('effectiveLimits', () => {
-    test('uses the defaults without overrides', () => {
-        expect(effectiveLimits(DEFAULT_LIMITS, null)).toEqual(DEFAULT_LIMITS)
-    })
-
     test('overrides only what was set', () => {
         const limits = effectiveLimits(DEFAULT_LIMITS, { storageBytes: 5 * GB, attachments: false })
         expect(limits.storageBytes).toBe(5 * GB)

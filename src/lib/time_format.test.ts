@@ -34,8 +34,12 @@ describe('formatAgo', () => {
 describe('formatDistance', () => {
 
     test.each([
+        [30_000, 'now'],
+        [5 * 60_000, 'in 5 minutes'],
         [3 * 3_600_000, 'in 3 hours'],
+        [2 * 86_400_000, 'in 2 days'],
         [59.6 * 60_000, 'in 1 hour'],
+        [6.6 * 86_400_000, 'in 1 week'],
         [-5 * 60_000, ''],
     ])('%d ms reads %s', (offset, text) => {
         expect(formatDistance(at(offset), now)).toBe(text)

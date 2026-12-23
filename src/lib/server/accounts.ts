@@ -4,11 +4,9 @@ import type { User } from '#lib/schemas/users.ts';
 import { endStreams } from '#lib/server/app_stream.ts';
 import { getOne, run, toResult } from '#lib/server/queries.ts';
 import { unwrap } from '#lib/server/result.ts';
+import { PB_SESSION_ROUTE } from '#lib/server/pocketbase_routes.ts';
 import { error, type RequestEvent } from '@sveltejs/kit';
 import PocketBase, { type RecordModel } from 'pocketbase';
-
-// Route in pocketbase/cronjobs/session.pb.js
-export const PB_SESSION_ROUTE = '/api/notifica/session'
 
 // Sends the set password mail, the same one invites use
 export async function requestPasswordReset(email: string) {

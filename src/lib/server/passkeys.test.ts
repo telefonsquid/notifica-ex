@@ -3,6 +3,7 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { isOpenChallenge, issueChallenge, spendChallenge } from '#lib/server/passkey_challenges.ts';
+import { PB_SESSION_ROUTE } from '#lib/server/pocketbase_routes.ts';
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8')
 
@@ -44,9 +45,7 @@ describe('passkey challenges', () => {
 // Read as text, accounts.ts needs the SvelteKit env to load
 describe('PocketBase session', () => {
     test('the hook serves the route a passkey login asks', () => {
-        const route = read('src/lib/server/accounts.ts').match(/PB_SESSION_ROUTE = '([^']+)'/)?.[1]
-        expect(route).toBeDefined()
-        expect(read('pocketbase/cronjobs/session.pb.js')).toContain(`"${route}/{id}"`)
+        expect(read('pocketbase/cronjobs/session.pb.js')).toContain(`"${PB_SESSION_ROUTE}/{id}"`)
     })
 
     test('only the server itself may ask it', () => {
