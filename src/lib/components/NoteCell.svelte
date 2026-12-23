@@ -32,7 +32,7 @@
         id: string                                  // its data-flip, what glides follow
         opening: NoteOpening
         open?: boolean
-        fresh?: boolean                             // the new note, which leaves even when the whole grid goes
+        fresh?: boolean                             // the new note
         faded?: boolean                             // a note the view would hide, shown inside its fanned stack
         stack?: string                              // the fanned stack it belongs to
         full?: boolean                              // crosses every column, the head and foot of a fanned stack
@@ -41,7 +41,7 @@
         fixed?: boolean                             // stays still while the others wiggle
         intro?: Transition<Entering>
         introArgs?: Entering
-        outro: Transition<string>
+        outro: Transition<string>                   // runs even when the whole grid goes
         children: Snippet
         onpointerdown?: (event: PointerEvent) => void
         onclickcapture?: (event: MouseEvent) => void
@@ -52,7 +52,6 @@
     let afloat = $derived(open ? opening.current?.afloat : null)
     let landing = $derived(!open && opening.landing?.id === id ? opening.landing : null)
 
-    // The same cell either way, only how it leaves differs
     let attributes = $derived({
         class: ['note-cell', open && !afloat && 'wide', fresh && 'fresh', afloat && 'afloat', afloat?.top && 'hanging', afloat && opening.closing && 'closing', landing && 'landing', faded && 'faded'],
         'data-flip': id,
@@ -69,19 +68,14 @@
     const px = (value?: number) => value === undefined ? undefined : `${value}px`
 </script>
 
-{#snippet frame()}
+<!-- Properties one by one, a whole style attribute would wipe the packer's placement -->
+<!-- A finger opens the menu with a long press, selecting goes through it | a floating note keeps its cell as a ghost, the frame inside carries the note to the centre -->
+<!-- One plain root for new and grid cells alike | inside an if the outro would be local to it and never run -->
+<div {...attributes} in:intro={introArgs ?? { id, index: 0 }} out:outro|global={id} style:--ghost={px(afloat?.ghost)} style:--float-x={px(afloat?.x)} style:--float-y={px(afloat?.y)} style:--float-width={px(afloat?.width)} style:--float-room={px(afloat?.room)} style:--landing={landing ? `var(--duration-${landing.speed})` : undefined} {@attach afloat ? opening.float : null}>
     <div class="frame @container/note" {@attach afloat && opening.resizes ? opening.sizer : null}>
         {@render children()}
     </div>
-{/snippet}
-
-<!-- Properties one by one, a whole style attribute would wipe the packer's placement -->
-<!-- A finger opens the menu with a long press, selecting goes through it | a floating note keeps its cell as a ghost, the frame inside carries the note to the centre -->
-{#if fresh}
-    <div {...attributes} out:outro|global={id} style:--ghost={px(afloat?.ghost)} style:--float-x={px(afloat?.x)} style:--float-y={px(afloat?.y)} style:--float-width={px(afloat?.width)} style:--float-room={px(afloat?.room)} style:--landing={landing ? `var(--duration-${landing.speed})` : undefined} {@attach afloat ? opening.float : null}>{@render frame()}</div>
-{:else}
-    <div {...attributes} in:intro={introArgs ?? { id, index: 0 }} out:outro={id} style:--ghost={px(afloat?.ghost)} style:--float-x={px(afloat?.x)} style:--float-y={px(afloat?.y)} style:--float-width={px(afloat?.width)} style:--float-room={px(afloat?.room)} style:--landing={landing ? `var(--duration-${landing.speed})` : undefined} {@attach afloat ? opening.float : null}>{@render frame()}</div>
-{/if}
+</div>
 
 <style>
     /* Scrolling to an open note keeps it clear of the toolbar */

@@ -98,7 +98,6 @@
     const grid = new NoteGrid()
     const opening = new NoteOpening(grid, () => visible.map((entry) => entry.id))
     const { enter, retreat } = opening      // Transition directives take plain names
-    const { leave } = grid
     let editing = $derived(opening.current);
 
     // A note opened from elsewhere first fans its stack out, its card has to be in the grid
@@ -160,6 +159,9 @@
 
     // Cards coming out of a stack glide from it, the rest rise
     const appear = (node: Element, args: { id: string, index: number }) => grid.emerges(args.id) ? {} : enter(node, args)
+
+    // The last cards go with the grid, the empty page takes their place at once
+    const leave = (node: HTMLElement, id: string) => visible.length || editing?.fresh ? grid.leave(node, id) : {}
 
     // LONG LISTS | cards far off screen wait as empty boxes
     const cards = new CardWindow()

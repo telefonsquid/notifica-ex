@@ -6,6 +6,9 @@ import { bodyOf, cellById, floatCell, forgetCell, glide, heirOf, measure, NEW_CE
 import { flushSync, untrack } from 'svelte';
 import type { TransitionConfig } from 'svelte/transition';
 
+// An outro without a duration ends at once, Svelte then never removes the card while others still fade | reduced motion has none
+const SHORTEST = 1
+
 /*
     The note grid's layout: every change glides the cells from where they were, the editor arriving late too.
     Opening a note and dragging one both hold the order still through frozen.
@@ -20,6 +23,7 @@ export class NoteGrid {
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     #late: Staggered = new Map()        // Read once by the glide, nothing renders from it
     #gather: string | null = null
+    #away = false
 
     // Rects before the next change, the first one wins until its glide ran | the create button joins it even then
     // Quick glides back faster, a closing note shouldn't keep the grid waiting
@@ -76,7 +80,8 @@ export class NoteGrid {
 
         // Another view swaps the cells before the effect above runs, so cards on both glide from here
         onNavigate(({ to }) => {
-            if(to?.route.id === page.route.id) this.snapshot()
+            this.#away = to?.route.id !== page.route.id
+            if(!this.#away) this.snapshot()
         })
 
         // Waits for the effects of the cells too, the editor fills in its text only then
@@ -102,11 +107,13 @@ export class NoteGrid {
 
     // Leaving cards fade where they stood, out of the flow so the rest glide into their place
     leave = (node: HTMLElement, id: string): TransitionConfig => {
+        if(this.#away) return {}        // The next page shouldn't wait for the fade
+
         const from = this.#before?.get(id) ?? node.getBoundingClientRect()
         forgetCell(node)
         if(offscreen(from)){
             node.style.display = 'none'
-            return { duration: 1 }      // An empty transition ends at once, Svelte then never removes the card while others still fade
+            return { duration: SHORTEST }
         }
 
         const frame = this.element?.getBoundingClientRect()
@@ -116,7 +123,7 @@ export class NoteGrid {
         if(into) return this.#flyInto(node, from, into)
 
         return {
-            duration: duration('fast'),
+            duration: Math.max(SHORTEST, duration('fast')),
             easing: easing('out'),
             css: (t) => `opacity: ${t}; scale: ${0.97 + 0.03 * t};`
         }
@@ -129,7 +136,7 @@ export class NoteGrid {
         node.style.zIndex = '0'
 
         return {
-            duration: duration('slow'),
+            duration: Math.max(SHORTEST, duration('slow')),
             easing: easing('emphasized'),
             tick: (t) => {
                 const u = 1 - t

@@ -53,7 +53,8 @@ Above `CARD_WINDOW_FROM` (200) visible notes, `#lib/grid/card_window.svelte.ts` 
 ## Page changes
 
 - View transitions from the root layout. `.vt-rail`, `.vt-page`, `.vt-rail-indicator` and `.vt-toolbar` name the moving parts. The indicator glides with in-out.
-- Within one route (switching views) `data-transition="same-page"` unnames `.vt-page`, so the page shows live and shared cards glide via `glide()`, snapshotted in the page's `onNavigate` since the async batch swaps cells before `$effect.pre`. Leaving cards fade in place (`leave`), the ones off screen hide at once. Their transition still needs a duration: Svelte never removes a card whose outro ended instantly while others in its each block still run.
+- Within one route (switching views) `data-transition="same-page"` unnames `.vt-page`, so the page shows live and shared cards glide via `glide()`, snapshotted in the page's `onNavigate` since the async batch swaps cells before `$effect.pre`. Leaving cards fade in place (`leave`), the ones off screen hide at once. Their transition still needs a duration: Svelte never removes a card whose outro ended instantly while others in its each block still run, reduced motion included (`SHORTEST`).
+- `NoteCell` keeps one plain element as its root. Inside an `{#if}` its outro counts as local to that and never runs when the card goes. The outro is `|global` for the new note, so `leave` skips itself when the whole grid goes.
 - Rail icons carry `.vt-rail-icon` (`match-element`, class `rail-icon`) so their layers sit above the indicator. The name sits on a still wrapper, the hover tilt on the svg inside: Firefox loses the new snapshot of a named element with its own transform.
 - Icons crossfade with the indicator's timing. The toolbar shows live (old image hidden, new one unanimated). A part present on one side only fades with the page (`:only-child`, `:not()` never matches on these pseudos).
 
