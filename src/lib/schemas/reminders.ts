@@ -1,6 +1,7 @@
-import { REPEATS, WEEKDAY_CODES } from '#lib/reminders/reminders.ts';
+import { REPEATS, WEEKDAY_CODES } from '#lib/reminders/repeats.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { limitedCount, limitedText, type RecordModel } from '#lib/schemas/base.ts';
+import { isTimezone } from '#lib/timestamps.ts';
 import z from 'zod';
 
 // RULES ===================================================================
@@ -13,10 +14,7 @@ const weekdaySchema = z.enum(WEEKDAY_CODES);
 const clockSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Time must look like 14:00.');
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must look like 2026-12-31.');
 
-const timezoneSchema = limitedText('Timezone', LIMITS.TIMEZONE).refine((zone) => {
-    try { new Intl.DateTimeFormat('en', { timeZone: zone }); return true }
-    catch { return false }
-}, 'Unknown timezone.');
+const timezoneSchema = limitedText('Timezone', LIMITS.TIMEZONE).refine(isTimezone, 'Unknown timezone.');
 
 // Narrows when a repeating reminder may go off | only rules of one kind add up, any except rule blocks
 export type ReminderLimit = z.infer<typeof reminderLimitSchema>;

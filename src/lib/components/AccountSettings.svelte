@@ -5,11 +5,12 @@
     import Contacts from '#lib/components/Contacts.svelte';
     import GoogleImport from '#lib/components/GoogleImport.svelte';
     import Passkeys from '#lib/components/Passkeys.svelte';
-    import { androidApp } from '#lib/reminders/device_notifications.ts';
+    import { androidApp } from '#lib/android.ts';
     import { unfold } from '#lib/motion.ts';
     import { relock } from '#lib/notes/note_crypto.ts';
     import { notify } from '#lib/notifications.svelte.ts';
     import { safeAction } from '#lib/safe_action.ts';
+    import { LIMITS } from '#lib/schema_limits.ts';
     import type { User } from '#lib/schemas/users.ts';
     import { confirmAction } from '#lib/singletons/confirm.svelte.ts';
     import Button from '#lib/ui/Button.svelte';
@@ -131,7 +132,7 @@
     <form class="grid gap-3" transition:unfold onsubmit={(event) => { event.preventDefault(); savePassword(); }}>
         <input type="text" name="username" autocomplete="username" value={user.email} hidden readonly />
         <Input id="password-old" label="Current password" type="password" autocomplete="current-password" required bind:value={oldPassword} />
-        <Input id="password-new" label="New password, at least 8 characters" type="password" autocomplete="new-password" minlength={8} required bind:value={newPassword} />
+        <Input id="password-new" label={`New password, at least ${LIMITS.PASSWORD_MIN} characters`} type="password" autocomplete="new-password" minlength={LIMITS.PASSWORD_MIN} required bind:value={newPassword} />
         <Input id="password-repeat" label="Repeat new password" type="password" autocomplete="new-password" required bind:value={repeated} />
         {#if changeError}<p class="text-sm text-accent" role="alert">{changeError}</p>{/if}
         <div class="flex justify-end gap-2">

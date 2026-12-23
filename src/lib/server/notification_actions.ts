@@ -1,4 +1,5 @@
-import { parseTimestamp, SNOOZE_CHOICES, snoozeUntil } from '#lib/reminders/reminders.ts';
+import { SNOOZE_CHOICES, snoozeUntil } from '#lib/reminders/reminders.ts';
+import { parseTimestamp } from '#lib/timestamps.ts';
 import type { Occurrence } from '#lib/schemas/reminders.ts';
 import { getOccurrenceAt, setDone, snooze } from '#lib/server/occurrences.ts';
 import { getOne } from '#lib/server/queries.ts';

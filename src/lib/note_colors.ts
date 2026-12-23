@@ -1,12 +1,13 @@
-import type { NoteColor } from '#lib/schemas/notes.ts';
-
 // Notes and labels share them, each name has a [data-note] rule in note_colors.css
-export const NOTE_TINTS = ['plain', 'lemon', 'ochre', 'tangerine', 'coral', 'cherry', 'rose', 'magenta', 'plum', 'violet', 'cobalt', 'sky', 'powder', 'teal', 'mint', 'moss', 'slate', 'platinum'] as const;
-export const NOTE_SOLIDS = ['tangerine-solid', 'coral-solid', 'cherry-solid', 'rose-solid', 'magenta-solid', 'plum-solid', 'violet-solid', 'midnight-solid', 'cobalt-solid', 'sky-solid', 'powder-solid', 'teal-solid', 'mint-solid', 'moss-solid', 'forest-solid', 'slate-solid', 'graphite-solid', 'black-solid'] as const;
-export const NOTE_STICKIES = ['canary', 'marigold', 'apricot', 'peach', 'flamingo', 'bubblegum', 'candy', 'orchid', 'lilac', 'periwinkle', 'cornflower', 'aqua', 'ice', 'seafoam', 'pistachio', 'lime', 'chartreuse', 'cloud'] as const;
-export const NOTE_PATTERNS = ['ruled', 'legal', 'graph', 'dots', 'linen', 'gingham', 'zigzag', 'sakura', 'topo', 'waves', 'stripes', 'kraft', 'chalkboard', 'blueprint', 'starry', 'aurora', 'sunset', 'holo', 'crosshatch', 'pinstripe', 'parchment', 'washi', 'canvas', 'seigaiha', 'honeycomb', 'argyle', 'subway', 'polka', 'plaid', 'confetti', 'denim', 'neon', 'sunburst', 'ocean', 'rainbow', 'bokeh'] as const;
-export const NOTE_FLAGS = ['rainbow-flag', 'lesbian-flag', 'gay-flag', 'bisexual-flag', 'trans-flag', 'pansexual-flag', 'asexual-flag', 'intersex-flag', 'nonbinary-flag'] as const;
+const NOTE_TINTS = ['plain', 'lemon', 'ochre', 'tangerine', 'coral', 'cherry', 'rose', 'magenta', 'plum', 'violet', 'cobalt', 'sky', 'powder', 'teal', 'mint', 'moss', 'slate', 'platinum'] as const;
+const NOTE_SOLIDS = ['tangerine-solid', 'coral-solid', 'cherry-solid', 'rose-solid', 'magenta-solid', 'plum-solid', 'violet-solid', 'midnight-solid', 'cobalt-solid', 'sky-solid', 'powder-solid', 'teal-solid', 'mint-solid', 'moss-solid', 'forest-solid', 'slate-solid', 'graphite-solid', 'black-solid'] as const;
+const NOTE_STICKIES = ['canary', 'marigold', 'apricot', 'peach', 'flamingo', 'bubblegum', 'candy', 'orchid', 'lilac', 'periwinkle', 'cornflower', 'aqua', 'ice', 'seafoam', 'pistachio', 'lime', 'chartreuse', 'cloud'] as const;
+const NOTE_PATTERNS = ['ruled', 'legal', 'graph', 'dots', 'linen', 'gingham', 'zigzag', 'sakura', 'topo', 'waves', 'stripes', 'kraft', 'chalkboard', 'blueprint', 'starry', 'aurora', 'sunset', 'holo', 'crosshatch', 'pinstripe', 'parchment', 'washi', 'canvas', 'seigaiha', 'honeycomb', 'argyle', 'subway', 'polka', 'plaid', 'confetti', 'denim', 'neon', 'sunburst', 'ocean', 'rainbow', 'bokeh'] as const;
+const NOTE_FLAGS = ['rainbow-flag', 'lesbian-flag', 'gay-flag', 'bisexual-flag', 'trans-flag', 'pansexual-flag', 'asexual-flag', 'intersex-flag', 'nonbinary-flag'] as const;
 export const NOTE_COLORS = [...NOTE_TINTS, ...NOTE_SOLIDS, ...NOTE_STICKIES, ...NOTE_PATTERNS, ...NOTE_FLAGS] as const;
+
+// Empty means the plain card
+export type NoteColor = typeof NOTE_COLORS[number] | '';
 
 
 

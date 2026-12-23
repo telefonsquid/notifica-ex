@@ -1,7 +1,8 @@
 import { tasksOf } from '#lib/notes/markdown.ts';
 import { shownColor } from '#lib/auto_colors.ts';
 import { positionOf } from '#lib/notes/note_position.ts';
-import { isOpenTask, parseTimestamp } from '#lib/reminders/reminders.ts';
+import { isOpenTask } from '#lib/reminders/reminders.ts';
+import { parseTimestamp } from '#lib/timestamps.ts';
 import type { Label, Note, NoteContent } from '#lib/schemas/notes.ts';
 import type { Reminder } from '#lib/schemas/reminders.ts';
 import type { DateRange, ViewContent, ViewFilter, ViewSort } from '#lib/schemas/views.ts';

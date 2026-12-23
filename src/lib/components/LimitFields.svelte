@@ -1,8 +1,7 @@
 <script lang="ts">
     import { debounced } from '#lib/debounced.ts';
-    import { GB, MB } from '#lib/limits.ts';
     import type { LimitOverrides } from '#lib/schemas/users.ts';
-    import { LIMITS } from '#lib/schema_limits.ts';
+    import { GB, LIMITS, MB } from '#lib/schema_limits.ts';
     import type { FileLimits } from '#lib/schemas/users.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import NumberField from '#lib/ui/NumberField.svelte';

@@ -1,4 +1,5 @@
 import { PUBLIC_VAPID_KEY } from '$app/env/public';
+import { androidApp } from '#lib/android.ts';
 import { addPushSubscription, getAppSchedule, getAppStream, removePushSubscription } from '#api/reminders.remote.ts';
 
 // Which account and subscription the server already knows of, so an ordinary page load asks it nothing
@@ -53,10 +54,6 @@ export async function disableBrowserPush() {
 }
 
 // APP ====================================================================================================
-export function androidApp() {
-    return window.NotificaAndroid?.listen ? window.NotificaAndroid : null;
-}
-
 // The account's switch can change from a browser, the phone's service follows it
 export function followAppPause(paused: boolean) {
     const app = androidApp();

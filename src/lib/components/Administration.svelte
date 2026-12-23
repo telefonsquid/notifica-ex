@@ -53,11 +53,11 @@
 </div>
 
 <style>
-    :global(.chevron) {
+    button :global(.chevron) {
         transition: rotate var(--duration-base) var(--ease-emphasized);
     }
 
-    :global(.chevron.turned) {
+    button :global(.chevron.turned) {
         rotate: 180deg;
     }
 </style>

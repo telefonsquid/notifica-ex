@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { DEFAULT_LIMITS, effectiveLimits, formatBytes, GB, MB, usedBytes } from './limits.ts';
+import { DEFAULT_LIMITS, effectiveLimits, formatBytes, usedBytes } from './limits.ts';
+import { GB, MB } from '#lib/schema_limits.ts';
 
 describe('effectiveLimits', () => {
     test('uses the defaults without overrides', () => {

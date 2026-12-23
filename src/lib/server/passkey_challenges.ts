@@ -1,12 +1,10 @@
+import { LIMITS } from '#lib/schema_limits.ts';
 import { randomBytes } from 'node:crypto';
 
 /*
     The random bytes a passkey signs. Nothing is stored for an open one: the challenge carries its own
     end and a signature over what it is for, only used ones are remembered until that end.
 */
-
-// Long enough to find a phone or a security key
-export const CHALLENGE_LASTS = 10 * 60 * 1000
 
 const NONCE_BYTES = 16
 const END_BYTES = 6
@@ -22,7 +20,7 @@ function signatureOf(head: Buffer, purpose: string, sign: Sign) {
 
 export function issueChallenge(purpose: string, sign: Sign, now = Date.now()): Uint8Array<ArrayBuffer> {
     const end = Buffer.alloc(END_BYTES)
-    end.writeUIntBE(now + CHALLENGE_LASTS, 0, END_BYTES)
+    end.writeUIntBE(now + LIMITS.PASSKEY_CHALLENGE, 0, END_BYTES)
 
     const head = Buffer.concat([randomBytes(NONCE_BYTES), end])
     return Uint8Array.from(Buffer.concat([head, signatureOf(head, purpose, sign)]))
@@ -53,6 +51,6 @@ const used = new Map<string, number>()
 export function spendChallenge(challenge: string, now = Date.now()): boolean {
     for(const [old, end] of used) if(end <= now) used.delete(old)
     if(used.has(challenge)) return false
-    used.set(challenge, now + CHALLENGE_LASTS)
+    used.set(challenge, now + LIMITS.PASSKEY_CHALLENGE)
     return true
 }

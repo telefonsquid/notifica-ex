@@ -1,8 +1,8 @@
 <script lang="ts">
     import { PUBLIC_NTFY_URL } from '$app/env/public';
     import { invalidateAll } from '$app/navigation';
-    import { onAndroidEvent } from '#lib/android.ts';
-    import { androidApp, browserPushBlocker, browserPushEndpoint, browserPushOn, disableBrowserPush, enableBrowserPush } from '#lib/reminders/device_notifications.ts';
+    import { androidApp, onAndroidEvent } from '#lib/android.ts';
+    import { browserPushBlocker, browserPushEndpoint, browserPushOn, disableBrowserPush, enableBrowserPush } from '#lib/reminders/device_notifications.ts';
     import { unfold } from '#lib/motion.ts';
     import { notify } from '#lib/notifications.svelte.ts';
     import type { TestChannel } from '#lib/reminders/reminders.ts';

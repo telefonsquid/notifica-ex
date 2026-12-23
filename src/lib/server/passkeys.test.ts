@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { CHALLENGE_LASTS, isOpenChallenge, issueChallenge, spendChallenge } from '#lib/server/passkey_challenges.ts';
+import { LIMITS } from '#lib/schema_limits.ts';
+import { isOpenChallenge, issueChallenge, spendChallenge } from '#lib/server/passkey_challenges.ts';
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8')
 
@@ -15,8 +16,8 @@ describe('passkey challenges', () => {
 
     test('open until they run out', () => {
         const challenge = issue('login', NOW)
-        expect(isOpenChallenge(challenge, 'login', matches, NOW + CHALLENGE_LASTS - 1)).toBe(true)
-        expect(isOpenChallenge(challenge, 'login', matches, NOW + CHALLENGE_LASTS)).toBe(false)
+        expect(isOpenChallenge(challenge, 'login', matches, NOW + LIMITS.PASSKEY_CHALLENGE - 1)).toBe(true)
+        expect(isOpenChallenge(challenge, 'login', matches, NOW + LIMITS.PASSKEY_CHALLENGE)).toBe(false)
     })
 
     test('only for what they were made for', () => {

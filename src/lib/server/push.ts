@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths';
 import { noteLink, rescheduleLink } from '#lib/links.ts';
 import { markdownToText } from '#lib/notes/markdown.ts';
-import { parseTimestamp } from '#lib/reminders/reminders.ts';
+import { parseTimestamp } from '#lib/timestamps.ts';
 import type { Note } from '#lib/schemas/notes.ts';
 import type { Occurrence } from '#lib/schemas/reminders.ts';
 import { sign } from '#lib/server/server_auth.ts';

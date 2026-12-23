@@ -1,5 +1,6 @@
 import { canSee } from '#lib/notes/access.ts';
-import { isDue, movedOn, parseTimestamp } from '#lib/reminders/reminders.ts';
+import { isDue, movedOn } from '#lib/reminders/reminders.ts';
+import { parseTimestamp } from '#lib/timestamps.ts';
 import type { Note } from '#lib/schemas/notes.ts';
 import type { Reminder } from '#lib/schemas/reminders.ts';
 import type { User } from '#lib/schemas/users.ts';

@@ -1,5 +1,5 @@
-import { pbTime } from '#lib/reminders/reminders.ts';
-import { streamFor } from '#lib/server/app_stream.ts';
+import { pbTime } from '#lib/timestamps.ts';
+import { LOOK_BACK, streamFor } from '#lib/server/app_stream.ts';
 import { keyHolder } from '#lib/server/stream_key.ts';
 import { getOccurrencesSince } from '#lib/server/occurrences.ts';
 import { pushFor } from '#lib/server/push.ts';
@@ -8,15 +8,13 @@ import type { Note } from '#lib/schemas/notes.ts';
 import type { User } from '#lib/schemas/users.ts';
 import type { RequestHandler } from './$types';
 
-// Older ones have gone stale when a phone comes back
-const CATCH_UP_WINDOW = 12 * 60 * 60 * 1000
 const CATCH_UP_MAX = 20
 
 // What a phone missed while it was away, oldest first | a time the account had the app paused stays silent
 async function missedSince(user: User, since: string) {
     if(user.appPaused) return []
 
-    const oldest = pbTime(new Date(Date.now() - CATCH_UP_WINDOW))
+    const oldest = pbTime(new Date(Date.now() - LOOK_BACK))
     const start = [since, oldest, user.appResumed ?? ''].reduce((latest, time) => time > latest ? time : latest)
     const missed = unwrap(await getOccurrencesSince(user.id, start, CATCH_UP_MAX), 'Could not catch up.')
 

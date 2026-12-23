@@ -7,6 +7,9 @@ const listeners = new Map<string, Set<Listener>>()
 // Below what phones and proxies tolerate as silence, a dead connection shows on the app's read timeout
 const HEARTBEAT = 55_000
 
+// How far back a phone still hears of times it missed or that got settled | at least as long as it keeps missed ones, MISSED_KEEP in ReminderDelivery.kt
+export const LOOK_BACK = 12 * 60 * 60 * 1000
+
 // A notification, where a new connection starts, or slots settled elsewhere whose notifications go
 type Line = Push | { cursor: string } | { dismiss: string[] }
 type Listener = { send: (line: Line) => void, end: () => void }

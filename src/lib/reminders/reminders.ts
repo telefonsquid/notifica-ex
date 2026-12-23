@@ -1,4 +1,6 @@
+import { WEEKDAY_CODES } from '#lib/reminders/repeats.ts';
 import type { Reminder, ReminderLimit, ReminderRepeat, Weekday } from '#lib/schemas/reminders.ts';
+import { parseTimestamp } from '#lib/timestamps.ts';
 
 type Rule = { at: string, repeat: ReminderRepeat, every: number, weekdays?: Weekday[], until?: string, timezone: string, rules?: ReminderLimit[] }
 
@@ -7,10 +9,6 @@ const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 const MAX_HOPS = 500 // blocked stretches a search skips before it gives up
 
-export const REPEATS = ['never', 'minutes', 'hours', 'days', 'weeks', 'weekdays', 'months', 'years'] as const
-
-// Monday first, as on the picker
-export const WEEKDAY_CODES = ['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su'] as const
 const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 export const WEEKDAYS = WEEKDAY_CODES.map((value, index) => ({ value, short: WEEKDAY_NAMES[index] }))
 
@@ -22,22 +20,6 @@ function weekdayOf({ year, month, day }: { year: number, month: number, day: num
 // The day this moment falls on in the browser's own zone
 export function localWeekday(date: Date): Weekday {
     return weekdayOf({ year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() })
-}
-
-
-
-// TIMESTAMPS ====================================================================================================
-
-// Reads both pocketbase dates and iso strings | empty or broken ones come back as null
-// How PocketBase writes a time | filters compare it as text, so an ISO time would sort wrong against stored ones
-export function pbTime(date: Date) {
-    return date.toISOString().replace('T', ' ')
-}
-
-export function parseTimestamp(value: string | undefined | null): Date | null {
-    if(!value) return null
-    const date = new Date(value.replace(' ', 'T'))
-    return isNaN(date.getTime()) ? null : date
 }
 
 
@@ -117,13 +99,13 @@ export function upcomingTimes(reminder: Rule & { next: string }, now: Date, unti
     return times
 }
 
-// When a snoozed reminder goes off again | tomorrow means 9:00 on the clock of the reminder's own zone
 // Opens a card with a blank reminder form instead of a stored reminder
 export const NEW_REMINDER = 'new'
 
 export const SNOOZE_CHOICES = ['hour', 'tomorrow'] as const
 export type SnoozeChoice = typeof SNOOZE_CHOICES[number]
 
+// When a snoozed reminder goes off again | tomorrow means 9:00 on the clock of the reminder's own zone
 export function snoozeUntil(choice: SnoozeChoice, now: Date, timezone: string): Date {
     if(choice === 'hour') return new Date(now.getTime() + 60 * MINUTE)
     const wall = wallClock(now, timezone)

@@ -1,6 +1,7 @@
 <script lang="ts">
     import { now } from '#lib/clock.svelte.ts';
-    import { describeRule, isCounted, isOpenTask, localWeekday, normalizeRule, parseTimestamp, UNITS } from '#lib/reminders/reminders.ts';
+    import { describeRule, isCounted, isOpenTask, localWeekday, normalizeRule, UNITS } from '#lib/reminders/reminders.ts';
+    import { localTimezone, parseTimestamp } from '#lib/timestamps.ts';
     import { safeAction } from '#lib/safe_action.ts';
     import { formatAgo, formatDistance, formatMoment, toLocalInput } from '#lib/time_format.ts';
     import type { Reminder, ReminderLimit, ReminderRepeat, Weekday } from '#lib/schemas/reminders.ts';
@@ -10,6 +11,7 @@
     import { rise, unfold } from '#lib/motion.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import Choice from '#lib/ui/Choice.svelte';
+    import { LIMITS } from '#lib/schema_limits.ts';
     import NumberField from '#lib/ui/NumberField.svelte';
     import { Bell, BellPlus, CalendarCheck, Check, SlidersHorizontal, Square, SquareCheckBig, Trash2, X } from '@lucide/svelte';
     import { untrack, type Snippet } from 'svelte';
@@ -107,7 +109,7 @@
             weekdays,
             until: until ? new Date(`${until}T23:59:59`).toISOString() : '',    // the last day counts whole
             rules: cleanLimits(),
-            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            timezone: localTimezone(),
             task
         })
         const note = reminder ? reminder.note : await ensureNote()
@@ -178,7 +180,7 @@
             {#if counted}
                 <div class="flex items-center gap-1.5" transition:unfold={{ axis: 'x' }}>
                     <span class="type-meta pl-1">Every</span>
-                    <NumberField bind:value={every} label="Every" class="w-16" />
+                    <NumberField bind:value={every} label="Every" max={LIMITS.REMINDER_EVERY} class="w-16" />
                 </div>
             {/if}
             <Choice value={repeat} groups={repeats} label="Repeat" class="flex-1" onchange={pickRepeat} />
@@ -207,7 +209,7 @@
                 {#if counted}
                     <div class="flex items-center gap-1.5" transition:widen>
                         <span class="type-meta pl-1">Every</span>
-                        <NumberField bind:value={every} label="Every" class="w-16" />
+                        <NumberField bind:value={every} label="Every" max={LIMITS.REMINDER_EVERY} class="w-16" />
                     </div>
                 {/if}
                 <Choice value={repeat} groups={repeats} label="Repeat" class="w-30" onchange={pickRepeat} />

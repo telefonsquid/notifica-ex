@@ -26,6 +26,11 @@ declare global {
     }
 }
 
+// Null in a browser | every app that can log in has listen
+export function androidApp(){
+    return window.NotificaAndroid?.listen ? window.NotificaAndroid : null
+}
+
 // STATUS BAR | dark icons on light themes, the phone's own dark mode would otherwise pick them
 // Overlays with their own backdrop pass their scheme instead
 export function syncStatusBar(scheme?: 'light' | 'dark'){

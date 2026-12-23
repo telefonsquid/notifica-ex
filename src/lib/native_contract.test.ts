@@ -1,4 +1,5 @@
 import { SNOOZE_CHOICES } from '#lib/reminders/reminders.ts';
+import { LOOK_BACK } from '#lib/server/app_stream.ts';
 import type { Push } from '#lib/server/push.ts';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -50,6 +51,12 @@ describe('reminder pushes', () => {
         expect(notifier).toContain(`"${choice}"`)
     })
 
+    test('the server reports settled times for as long as the app keeps missed ones', () => {
+        const [, factors] = delivery.match(/MISSED_KEEP = ([\d *]+)L/) ?? []
+        const kept = factors.split('*').reduce((product, factor) => product * Number(factor), 1)
+        expect(LOOK_BACK).toBeGreaterThanOrEqual(kept)
+    })
+
     test('the app waits longer than two heartbeats before it calls the stream dead', () => {
         const timeout = Number(service.match(/READ_TIMEOUT = ([\d_]+)/)?.[1].replaceAll('_', ''))
         const heartbeat = Number(read('src/lib/server/app_stream.ts').match(/HEARTBEAT = ([\d_]+)/)?.[1].replaceAll('_', ''))
@@ -63,6 +70,12 @@ describe('Android bridge', () => {
     const exposed = [...activity.matchAll(/@JavascriptInterface\s+fun (\w+)/g)].map((match) => match[1])
     const typed = [...read('src/lib/android.ts').matchAll(/^\s{12}(\w+)\??\(/gm)].map((match) => match[1])
     const connect = [...read('src-tauri/connect/index.html').matchAll(/NotificaAndroid\?\.(\w+)/g)].map((match) => match[1])
+
+    // The patterns above read source, an empty list would skip every case below
+    test('both sides call the bridge', () => {
+        expect(typed.length).toBeGreaterThan(0)
+        expect(connect.length).toBeGreaterThan(0)
+    })
 
     test.each([...typed, ...connect])('MainActivity offers %s', (name) => {
         expect(exposed).toContain(name)

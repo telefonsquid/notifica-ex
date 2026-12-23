@@ -1,6 +1,7 @@
 <script lang="ts">
     import { attachmentUrl } from '#lib/notes/attachments.ts';
-    import { formatBytes, type FileInfo } from '#lib/limits.ts';
+    import { formatBytes } from '#lib/limits.ts';
+    import type { FileInfo } from '#lib/schemas/notes.ts';
     import { appear, unfold } from '#lib/motion.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import { Download, LoaderCircle, Paperclip, X } from '@lucide/svelte';

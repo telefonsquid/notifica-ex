@@ -1,5 +1,4 @@
-import { MB } from '#lib/limits.ts';
-import { LIMITS } from '#lib/schema_limits.ts';
+import { LIMITS, MB } from '#lib/schema_limits.ts';
 import { idSchema, limitedText, type RecordModel } from '#lib/schemas/base.ts';
 import type { NoteColor } from '#lib/schemas/notes.ts';
 import z from 'zod';
@@ -28,7 +27,7 @@ export const userLimitChangesSchema = z.object({
     imageBytes: uploadBytesSchema.nullable(),
     storageBytes: storageBytesSchema.nullable(),
     aiAccess: fileLimitsSchema.shape.aiAccess.nullable()
-}).partial();
+} satisfies Record<keyof FileLimits, z.ZodType>).partial();
 
 
 
@@ -111,11 +110,13 @@ export const loginInputSchema = z.object({
     password: limitedText('Password', LIMITS.PASSWORD).min(1, 'Password is required')
 });
 
+const newPasswordSchema = z.string()
+    .min(LIMITS.PASSWORD_MIN, `Password must be at least ${LIMITS.PASSWORD_MIN} characters`)
+    .max(LIMITS.PASSWORD, `Password must be less than ${LIMITS.PASSWORD} characters`);
+
 export const changePasswordSchema = z.object({
     oldPassword: loginInputSchema.shape.password,
-    password: z.string()
-        .min(LIMITS.PASSWORD_MIN, `Password must be at least ${LIMITS.PASSWORD_MIN} characters`)
-        .max(LIMITS.PASSWORD, `Password must be less than ${LIMITS.PASSWORD} characters`),
+    password: newPasswordSchema,
     noteLock: noteLockSchema.nullable()                 // Locked again with the new password, null while nothing is locked
 });
 
@@ -126,8 +127,6 @@ export const startNoteLockSchema = z.object({
 
 export const setPasswordSchema = z.object({
     token: limitedText('Link', LIMITS.RESET_TOKEN).min(1, 'This link is incomplete.'),
-    password: z.string()
-        .min(LIMITS.PASSWORD_MIN, `Password must be at least ${LIMITS.PASSWORD_MIN} characters`)
-        .max(LIMITS.PASSWORD, `Password must be less than ${LIMITS.PASSWORD} characters`),
+    password: newPasswordSchema,
     passwordConfirm: limitedText('Password', LIMITS.PASSWORD)
 }).refine((data) => data.password === data.passwordConfirm, { message: 'Passwords do not match', path: ['passwordConfirm'] });

@@ -5,6 +5,7 @@
     import AuthPage from '#lib/components/AuthPage.svelte'
     import { notify } from '#lib/notifications.svelte.ts'
     import { safeAction } from '#lib/safe_action.ts';
+    import { LIMITS } from '#lib/schema_limits.ts'
     import Input from '#lib/ui/Input.svelte'
     import { setPassword } from '#api/users.remote.ts'
 
@@ -20,7 +21,7 @@
 </script>
 
 <AuthPage title="Set password" action="Set password" onsubmit={submit}>
-    <Input id="password" label="New password, at least 8 characters" type="password" autocomplete="new-password" minlength={8} required bind:value={password} />
+    <Input id="password" label={`New password, at least ${LIMITS.PASSWORD_MIN} characters`} type="password" autocomplete="new-password" minlength={LIMITS.PASSWORD_MIN} required bind:value={password} />
     <Input id="password-confirm" label="Repeat password" type="password" autocomplete="new-password" required bind:value={passwordConfirm} />
     <p class="type-meta text-ink-faint">Notes locked with an earlier password can't be opened after this. Change the password in Settings to keep them.</p>
 </AuthPage>

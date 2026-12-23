@@ -1,5 +1,5 @@
 import { NOTE_COLORS } from '#lib/note_colors.ts';
-import { REPEATS, WEEKDAY_CODES } from '#lib/reminders/reminders.ts';
+import { REPEATS, WEEKDAY_CODES } from '#lib/reminders/repeats.ts';
 import { IMAGE_THUMB, IMAGE_TYPES, LIMITS, UPLOAD_FORM_OVERHEAD } from '#lib/schema_limits.ts';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -23,6 +23,9 @@ describe('pb_schema.json and the zod limits', () => {
         ['labels', 'name', LIMITS.LABEL_NAME],
         ['notes', 'title', LIMITS.NOTE_TITLE],
         ['notes', 'body', LIMITS.NOTE_BODY],
+        ['notes', 'sealed', LIMITS.NOTE_SEALED],
+        ['notes', 'linkToken', LIMITS.NOTE_LINK_TOKEN],
+        ['api_keys', 'name', LIMITS.API_KEY_NAME],
         ['reminders', 'every', LIMITS.REMINDER_EVERY],
         ['reminders', 'timezone', LIMITS.TIMEZONE],
         ['occurrences', 'rule', LIMITS.OCCURRENCE_RULE],
@@ -49,6 +52,7 @@ describe('pb_schema.json and the zod limits', () => {
         ['images', LIMITS.NOTE_IMAGES],
         ['attachments', LIMITS.NOTE_ATTACHMENTS],
         ['shared', LIMITS.NOTE_SHARES],
+        ['linked', LIMITS.NOTE_LINKED],
     ])('notes.%s takes as many as zod', (name, most) => {
         expect(field('notes', name).maxSelect).toBe(most)
     })
@@ -72,8 +76,8 @@ describe('pb_schema.json and the zod limits', () => {
         expect(field('notes', 'images').thumbs).toEqual([IMAGE_THUMB])
     })
 
-    test.each(['labels', 'notes'])('%s.color knows every color', (collection) => {
-        expect(field(collection, 'color').values?.toSorted()).toEqual([...NOTE_COLORS].toSorted())
+    test.each([['labels', 'color'], ['notes', 'color'], ['users', 'noteColor']])('%s.%s knows every color', (collection, name) => {
+        expect(field(collection, name).values?.toSorted()).toEqual([...NOTE_COLORS].toSorted())
     })
 
     test('reminders know every repeat and weekday', () => {

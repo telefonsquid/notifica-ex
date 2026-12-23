@@ -4,6 +4,7 @@
     import { notify } from '#lib/notifications.svelte.ts';
     import { answerWithPasskey, autofillAvailable, passkeyProblem, passkeysAvailable } from '#lib/passkeys.ts';
     import { safeAction } from '#lib/safe_action.ts';
+    import { LIMITS } from '#lib/schema_limits.ts'
     import type { PasskeyAnswer } from '#lib/schemas/passkeys.ts';
     import { returnPath } from '#lib/return_path.ts'
     import Button from '#lib/ui/Button.svelte';
@@ -52,7 +53,7 @@
     }
 
     // SUGGESTIONS | passkeys among what the email field offers, renewed before the server's challenge runs out
-    const RENEW_AFTER = 9 * 60_000
+    const RENEW_AFTER = LIMITS.PASSKEY_CHALLENGE - 60_000
     let suggestions: AbortController | null = null
 
     async function suggest() {

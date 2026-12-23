@@ -1,11 +1,6 @@
-import { LIMITS } from '#lib/schema_limits.ts';
+import { GB, LIMITS, MB } from '#lib/schema_limits.ts';
+import type { FileInfo } from '#lib/schemas/notes.ts';
 import type { FileLimits, LimitOverrides } from '#lib/schemas/users.ts';
-
-export const MB = 1024 * 1024
-export const GB = 1024 * MB
-
-// Per stored file name | attachments keep the name they came with, the stored one carries a random suffix
-export type FileInfo = Record<string, { bytes: number, name?: string }>
 
 export const DEFAULT_LIMITS: FileLimits = {
     attachments: true,

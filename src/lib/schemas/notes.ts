@@ -1,13 +1,10 @@
-import type { FileInfo } from '#lib/limits.ts';
-import { NOTE_COLORS } from '#lib/note_colors.ts';
+import { NOTE_COLORS, type NoteColor } from '#lib/note_colors.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { idSchema, limitedText, type RecordModel } from '#lib/schemas/base.ts';
 import z from 'zod';
 
 // COLORS ===================================================================
-
-// Empty means the plain card
-export type NoteColor = z.infer<typeof noteColorSchema>;
+export type { NoteColor };
 export const noteColorSchema = z.enum(NOTE_COLORS).or(z.literal(''));
 
 
@@ -45,6 +42,9 @@ export const fileNameSchema = limitedText('File name', LIMITS.FILE_NAME).regex(/
 
 // Zero until the note gets dragged, it sorts by its creation time until then
 export const notePositionSchema = z.number().min(0).max(LIMITS.NOTE_POSITION);
+
+// Per stored file name | attachments keep the name they came with, the stored one carries a random suffix
+export type FileInfo = Record<string, { bytes: number, name?: string }>
 
 export type Note = RecordModel & NoteContent & {
     owner: string;

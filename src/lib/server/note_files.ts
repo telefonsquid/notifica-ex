@@ -1,6 +1,6 @@
-import { formatBytes, usedBytes, type FileInfo } from '#lib/limits.ts';
+import { formatBytes, usedBytes } from '#lib/limits.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
-import type { Note } from '#lib/schemas/notes.ts';
+import type { FileInfo, Note } from '#lib/schemas/notes.ts';
 import { limitsFor } from '#lib/server/limits.ts';
 import { outage } from '#lib/server/outage.ts';
 import { getPbAdminConnection } from '#lib/server/pocketbase_admin_connection.ts';

@@ -12,6 +12,7 @@
     import { formatDay } from '#lib/time_format.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import Button from '#lib/ui/Button.svelte';
+    import { localTimezone } from '#lib/timestamps.ts';
     import { LockKeyholeOpen, Plus, Trash2 } from '@lucide/svelte';
     import { onMount } from 'svelte';
     import { addPasskey, getPasskeys, removePasskey, setPasskeyNoteKey, startPasskey } from '#api/passkeys.remote.ts';
@@ -22,7 +23,7 @@
     let passkeys = $derived(await getPasskeys())
 
     const lock = $derived(page.data.user?.noteLock)
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    const zone = localTimezone()
 
     let supported = $state(true)
     onMount(() => {
