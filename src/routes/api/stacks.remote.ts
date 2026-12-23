@@ -122,11 +122,8 @@ async function release(owner: string, notes: string[], keep?: string): Promise<S
     const left: Stack[] = []
     for(const stack of stacks){
         const kept = stack.notes.filter((id) => !notes.includes(id))
-        if(stack.id === keep || kept.length === stack.notes.length) left.push(stack)
-        else {
-            await keepOnly(stack, kept)
-            if(kept.length >= 2) left.push(stack)
-        }
+        const untouched = stack.id === keep || kept.length === stack.notes.length
+        if(untouched || await keepOnly(stack, kept)) left.push(stack)
     }
     return left
 }

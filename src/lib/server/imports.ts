@@ -1,5 +1,5 @@
 import type { CheckedImport, ImportResult } from '#lib/schemas/imports.ts';
-import { labelIds, labelsOf } from '#lib/server/label_names.ts';
+import { labelIds, labelsOf } from '#lib/server/labels.ts';
 import { getAll, insertOnePartial } from '#lib/server/queries.ts';
 import { ruleFields } from '#lib/server/reminder_rules.ts';
 import { unwrap } from '#lib/server/result.ts';

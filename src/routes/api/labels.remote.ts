@@ -1,10 +1,9 @@
 import { error } from '@sveltejs/kit';
-import { lastPriority } from '#lib/auto_colors.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { idSchema } from '#lib/schemas/base.ts';
 import { labelNameSchema, noteColorSchema } from '#lib/schemas/notes.ts';
-import { labelsOf } from '#lib/server/label_names.ts';
-import { deleteOne, getAllOwned, getOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
+import { addLabel, changeLabel, dropLabel, labelsOf } from '#lib/server/labels.ts';
+import { getAllOwned, updateOnePartial } from '#lib/server/queries.ts';
 import { command, query } from '#lib/server/remote_function_error_trace.ts';
 import { unwrap } from '#lib/server/result.ts';
 import { signedIn } from '#lib/server/signed_in.ts';
@@ -22,7 +21,7 @@ export const getLabels = query(async () => {
 export const createLabel = command(z.object({ name: labelNameSchema, color: noteColorSchema }), async ({ name, color }) => {
 
     const me = signedIn()
-    const label = unwrap(await insertOnePartial('labels', { name, color, owner: me.id }), 'A label with that name already exists.')
+    const label = await addLabel(me.id, { name, color })
 
     await getLabels().refresh()
     return label
@@ -32,13 +31,7 @@ export const createLabel = command(z.object({ name: labelNameSchema, color: note
 export const updateLabel = command(z.object({ id: idSchema, name: labelNameSchema.optional(), color: noteColorSchema.optional(), autoColor: z.boolean().optional() }), async ({ id, ...changes }) => {
 
     const me = signedIn()
-    const current = unwrap(await getOwned('labels', id, me.id), 'Label not found.')
-
-    // Switched on, it joins the priority chart at the bottom
-    const joining = changes.autoColor && !current.autoColor
-    const place = joining ? { colorPriority: lastPriority(unwrap(await getAllOwned('labels', me.id), 'Could not load labels.')) + 1 } : {}
-
-    const label = unwrap(await updateOnePartial('labels', id, { ...changes, ...place }), 'A label with that name already exists.')
+    const label = await changeLabel(me.id, id, changes)
 
     await getLabels().refresh()
     return label
@@ -60,12 +53,10 @@ export const reorderAutoColors = command(z.array(idSchema).max(LIMITS.AUTO_COLOR
 
 });
 
-// Pocketbase takes the id off every note that carried it
 export const deleteLabel = command(idSchema, async (id) => {
 
     const me = signedIn()
-    unwrap(await getOwned('labels', id, me.id), 'Label not found.')
-    unwrap(await deleteOne('labels', id), 'Could not delete the label.')
+    await dropLabel(me.id, id)
 
     await Promise.all([getLabels().refresh(), getNotes().refresh()])
     return true

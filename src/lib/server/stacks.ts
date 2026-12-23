@@ -13,10 +13,12 @@ async function stacksHolding(note: string) {
     return run((pb) => pb.collection('stacks').getFullList<Stack>({ filter: pb.filter('notes.id ?= {:note}', { note }) }))
 }
 
-// A stack left with fewer than two notes falls apart
+// A stack left with fewer than two notes falls apart | true if it survived
 export async function keepOnly(stack: Stack, notes: string[]) {
-    if(notes.length < 2) unwrap(await deleteOne('stacks', stack.id), 'Could not unstack the notes.')
-    else unwrap(await updateOnePartial('stacks', stack.id, { notes }), 'Could not change the stack.')
+    const survives = notes.length >= 2
+    if(survives) unwrap(await updateOnePartial('stacks', stack.id, { notes }), 'Could not change the stack.')
+    else unwrap(await deleteOne('stacks', stack.id), 'Could not unstack the notes.')
+    return survives
 }
 
 // Stacks of anyone that a deleted note left with fewer than two | pocketbase already took the note off them

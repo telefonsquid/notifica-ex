@@ -7,6 +7,7 @@ import { kept } from '#lib/notes/note_list.ts';
 import { passkeyProblem, passkeysAvailable, passkeySecret } from '#lib/passkeys.ts';
 import { safeAction } from '#lib/safe_action.ts';
 import { askPassword } from '#lib/singletons/password.svelte.ts';
+import { serverMessage } from '#lib/server_message.ts';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { lockNote, unlockNote } from '#api/notes.remote.ts';
 import { getPasskeys } from '#api/passkeys.remote.ts';
@@ -133,7 +134,7 @@ export async function ensureKey(): Promise<boolean> {
             try {
                 await startNoteLock({ password, noteLock: lock })
             } catch (err) {
-                return (err as { body?: { message?: string } })?.body?.message ?? 'Could not set up locked notes.'
+                return serverMessage(err) ?? 'Could not set up locked notes.'
             }
             await invalidateAll()
             take(key, lock.id)

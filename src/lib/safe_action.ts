@@ -1,4 +1,5 @@
 import { notify } from '#lib/notifications.svelte.ts';
+import { serverMessage } from '#lib/server_message.ts';
 import { track } from '#lib/singletons/busy.svelte.ts';
 import { checkServer } from '#lib/singletons/server_status.svelte.ts';
 
@@ -14,7 +15,7 @@ export async function safeAction<T>(promise: Promise<T>): Promise<T | null> {
         // SERVER GONE | the banner says so, a toast per failed call would only pile up
         if((err?.status === undefined || err.status >= 500) && !(await checkServer())) return null;
 
-        const message = err?.body?.message ?? err?.message ?? 'An unexpected error occurred.';
+        const message = serverMessage(err) ?? err?.message ?? 'An unexpected error occurred.';
         notify(err?.body?.details ? `${message}
 (${err.body.details})` : message, { type: 'error' });
         return null;

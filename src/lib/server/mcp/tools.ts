@@ -1,3 +1,4 @@
+import { indexStacks } from '#lib/grid/stacks.ts';
 import { tasksOf, toggleTask } from '#lib/notes/markdown.ts';
 import { archiveChange, freshDefaults, pickedColor } from '#lib/notes/notes.ts';
 import { describeRule } from '#lib/reminders/reminders.ts';
@@ -6,16 +7,17 @@ import { idSchema, limitedText } from '#lib/schemas/base.ts';
 import { fileNameSchema, labelNameSchema, noteColorSchema, noteContentSchema, type Label, type Note } from '#lib/schemas/notes.ts';
 import { reminderRuleSchema, type Occurrence, type Reminder } from '#lib/schemas/reminders.ts';
 import type { User } from '#lib/schemas/users.ts';
-import { findLabel, labelIds, labelsOf } from '#lib/server/label_names.ts';
+import { addLabel, changeLabel, dropLabel, findLabel, labelIds, labelsOf } from '#lib/server/labels.ts';
 import { collaboratorChanges, getAllNotesFor, requireEditableNote, requireNote } from '#lib/server/note_access.ts';
 import { duplicateFor } from '#lib/server/note_duplicate.ts';
 import { checkFile, checkRoom } from '#lib/server/note_file_routes.ts';
 import { addNoteFile, removeNoteFile } from '#lib/server/note_files.ts';
 import { checkOffNewest, historyOf, setOneDone } from '#lib/server/occurrences.ts';
 import { fetchRemoteImage, MAX_EDGE } from '#lib/server/remote_image.ts';
-import { deleteOne, getAllOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
+import { getAllOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
 import { changeReminder, deleteReminder, storeReminder } from '#lib/server/reminder_rules.ts';
 import { unwrap } from '#lib/server/result.ts';
+import { noteText, wordsOf } from '#lib/views.ts';
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 
@@ -63,14 +65,14 @@ const searchNotes = tool({
         const label = input.label ? findLabel(labels, input.label) : null
         if(input.label && !label) error(404, `No label called ${input.label}.`)
 
-        const words = (input.query ?? '').toLowerCase().split(/\s+/).filter(Boolean)
+        const words = wordsOf(input.query ?? '')
         const found = notes.filter((note) => {
             if(input.archived === 'exclude' && note.archived) return false
             if(input.archived === 'only' && !note.archived) return false
             if(input.pinned !== undefined && note.pinned !== input.pinned) return false
             if(label && !note.labels.includes(label.id)) return false
             if(input.open_tasks !== undefined && tasksOf(note.body).includes(false) !== input.open_tasks) return false
-            const text = `${note.title}\n${note.body}`.toLowerCase()
+            const text = noteText(note)
             return words.every((word) => text.includes(word))
         })
 
@@ -251,7 +253,7 @@ const createLabel = tool({
     readOnly: false,
     input: z.object({ name: labelNameSchema, color: noteColorSchema.default('') }),
     run: async ({ name, color }, user) => {
-        const label = unwrap(await insertOnePartial('labels', { name, color, owner: user.id }), 'A label with that name already exists.')
+        const label = await addLabel(user.id, { name, color })
         return { id: label.id, name: label.name, color: label.color }
     }
 })
@@ -266,7 +268,7 @@ const updateLabel = tool({
         const found = findLabel(await labelsOf(user.id), wanted)
         if(!found) error(404, `No label called ${wanted}.`)
 
-        const label = unwrap(await updateOnePartial('labels', found.id, changes), 'A label with that name already exists.')
+        const label = await changeLabel(user.id, found.id, changes)
         return { id: label.id, name: label.name, color: label.color }
     }
 })
@@ -284,7 +286,7 @@ const deleteLabel = tool({
         const found = findLabel(await labelsOf(user.id), wanted)
         if(!found) error(404, `No label called ${wanted}.`)
 
-        unwrap(await deleteOne('labels', found.id), 'Could not delete the label.')
+        await dropLabel(user.id, found.id)
         return { removed: found.name }
     }
 })
@@ -300,11 +302,8 @@ const listStacks = tool({
     input: z.object({}),
     run: async (_, user) => {
         const [stacks, notes] = await Promise.all([getAllOwned('stacks', user.id, { sort: 'created' }), notesOf(user)])
-        const titles = new Map(notes.map((note) => [note.id, note.title]))
-        return unwrap(stacks, 'Could not load stacks.').flatMap((stack) => {
-            const members = stack.notes.filter((id) => titles.has(id))
-            return members.length < 2 ? [] : [{ id: stack.id, name: stack.name || null, notes: members.map((id) => ({ id, title: titles.get(id) })) }]
-        })
+        const index = indexStacks(notes, unwrap(stacks, 'Could not load stacks.'))
+        return index.stacks.map((stack) => ({ id: stack.id, name: stack.name || null, notes: index.members.get(stack.id)!.map(({ id, title }) => ({ id, title })) }))
     }
 })
 
@@ -405,8 +404,7 @@ export const TOOLS: Tool[] = [searchNotes, getNote, createNote, updateNote, setT
 
 // HELPERS ====================================================================================================
 async function notesOf(user: User) {
-    const notes = unwrap(await getAllNotesFor(user.id), 'Could not load notes.')
-    return notes.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updated.localeCompare(a.updated))
+    return unwrap(await getAllNotesFor(user.id, { sort: '-pinned,-updated' }), 'Could not load notes.')
 }
 
 async function remindersOf(user: User) {

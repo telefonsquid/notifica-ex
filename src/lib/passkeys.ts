@@ -1,5 +1,6 @@
 import { fromBase64, toBase64 } from '#lib/notes/note_crypto.ts';
 import type { PasskeyAnswer, PasskeyCreation, PasskeySummary } from '#lib/schemas/passkeys.ts';
+import { serverMessage } from '#lib/server_message.ts';
 import type { PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialDescriptorJSON, PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/server';
 
 /*
@@ -42,7 +43,7 @@ function isCancelled(err: unknown) {
 
 export function passkeyProblem(err: unknown): string {
     if(err instanceof DOMException && err.name === 'InvalidStateError') return 'This device already has a passkey for your account.'
-    return (err as { body?: { message?: string } })?.body?.message ?? 'The passkey did not work on this device.'
+    return serverMessage(err) ?? 'The passkey did not work on this device.'
 }
 
 
