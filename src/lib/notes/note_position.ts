@@ -15,3 +15,9 @@ export function positionBetween(before: Note | undefined, after: Note | undefine
     if(lower) return positionOf(lower) + 60_000
     return Date.now()
 }
+
+// Above every other note | null while it leads already
+export function topPosition(note: Note, others: Note[], now: number): number | null {
+    const highest = Math.max(0, ...others.map(positionOf))
+    return positionOf(note) > highest ? null : Math.max(now, highest + 1000)
+}

@@ -72,6 +72,7 @@ export type User = RecordModel & z.infer<typeof userInputSchema> & {
     noteLock?: NoteLock | null;
     noteColor?: NoteColor;      // New notes start with it
     checkedLast?: boolean;      // Checked items move to the end of their list
+    remindersStay?: boolean;    // Notes keep their place when a reminder goes off, unset they move to the top
     selectionBar?: string[] | null;     // Actions the selection bar shows, null for the default set
 }
 

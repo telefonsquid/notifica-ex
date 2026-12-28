@@ -44,10 +44,10 @@ export async function placeBeside(user: string, original: string, copy: string) 
     unwrap(await updateOnePartial('stacks', stack.id, { notes }), 'Could not add the copy to the stack.')
 }
 
-// A note that goes off heads every stack it sits in, whoever's stack it is | answers what failed, the dispatch run goes on either way
+// A note that goes off heads every stack it sits in, unless the stack's owner turned that off | answers what failed, the dispatch run goes on either way
 export async function liftInStacks(note: string) {
 
-    const stacks = await stacksHolding(note)
+    const stacks = await run((pb) => pb.collection('stacks').getFullList<Stack>({ filter: pb.filter('notes.id ?= {:note} && owner.remindersStay != true', { note }) }))
     if(!stacks.success) return [stacks.error]
 
     const failed: string[] = []

@@ -3,7 +3,7 @@ import type { Label, Note } from '#lib/schemas/notes.ts';
 import type { Reminder } from '#lib/schemas/reminders.ts';
 import { viewFilterSchema, viewSortSchema } from '#lib/schemas/views.ts';
 import { readFilter } from '#lib/server/views.ts';
-import { positionBetween, positionOf } from '#lib/notes/note_position.ts';
+import { positionBetween, positionOf, topPosition } from '#lib/notes/note_position.ts';
 import { groupReminders } from '#lib/reminders/reminders.ts';
 import { countActive, countAdvancedOnly, defaultSort, emptyFilter, flipToggle, isToggled, matchesView, noteDefaults, sortNotes } from '#lib/views.ts';
 
@@ -145,6 +145,18 @@ describe('manual order', () => {
     test('the ends move past the last neighbour', () => {
         expect(positionBetween(at(300), undefined, 'desc')).toBeLessThan(300)
         expect(positionBetween(undefined, at(300), 'desc')).toBeGreaterThan(300)
+    })
+
+    test('a note lifted to the top passes moved and new notes', () => {
+        const fresh = note({ position: 0, created: '2026-10-01 10:00:00.000Z' })
+        expect(topPosition(at(100), [at(300), at(200)], 1000)).toBeGreaterThan(300)
+        expect(topPosition(at(100), [at(300), fresh], 1000)).toBeGreaterThan(positionOf(fresh))
+        expect(topPosition(at(100), [at(9000)], 1000)).toBeGreaterThan(9000)
+    })
+
+    test('a note on top already stays where it is', () => {
+        expect(topPosition(at(300), [at(200)], 1000)).toBeNull()
+        expect(topPosition(at(300), [], 1000)).toBeNull()
     })
 
     test('notes never moved sort by when they were made', () => {

@@ -273,7 +273,7 @@ Invariants: never pruned. Done keeps the first press. A signature covers the id,
 
 ## Dispatch run
 
-`dispatchDueReminders`. Idle or Running, guarded by `running`, a second call during a run answers "still going". A run reads the due list once, then for each reminder: reread, check, log, deliver, reread, move on, recount.
+`dispatchDueReminders`. Idle or Running, guarded by `running`, a second call during a run answers "still going". A run reads the due list once, then for each reminder: reread, check, log, lift the note to the top, deliver, reread, move on, recount.
 
 Invariant: one run at a time in the process. The app runs as one process, a second one would break this.
 

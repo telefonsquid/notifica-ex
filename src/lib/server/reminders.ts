@@ -1,4 +1,5 @@
 import { canSee } from '#lib/notes/access.ts';
+import { topPosition } from '#lib/notes/note_position.ts';
 import { isDue, movedOn } from '#lib/reminders/reminders.ts';
 import { parseTimestamp } from '#lib/timestamps.ts';
 import type { Note } from '#lib/schemas/notes.ts';
@@ -31,6 +32,24 @@ async function getReminderNow(id: string) {
         const found = await pb.collection('reminders').getList<Reminder>(1, 1, { filter: pb.filter('id = {:id}', { id }), expand: 'note,owner', skipTotal: true })
         return found.items[0] ?? null
     })
+}
+
+// The note leads its owner's manual order | a collaborator's reminder leaves the order alone, it is not theirs | answers what failed
+async function liftInOrder(note: Note, owner: User) {
+    if(owner.remindersStay || note.owner !== owner.id) return []
+
+    // The highest is either the last one moved or the newest
+    const others = await run((pb) => {
+        const filter = pb.filter('owner = {:owner} && id != {:id}', { owner: owner.id, id: note.id })
+        const first = (sort: string) => pb.collection('notes').getList<Note>(1, 1, { filter, sort, fields: 'id,position,created', skipTotal: true })
+        return Promise.all([first('-position'), first('-created')])
+    })
+    if(!others.success) return [others.error]
+
+    const position = topPosition(note, others.data.flatMap((page) => page.items), Date.now())
+    if(position === null) return []
+    const lifted = await updateOnePartial('notes', note.id, { position })
+    return lifted.success ? [] : [lifted.error]
 }
 
 // Sends every reminder that is due and moves it on to its next time | runs every minute from the pocketbase cron
@@ -85,8 +104,8 @@ async function dispatch(at: Date) {
                 if(late < RETRY_WINDOW) continue
             }
 
-            // STACKS | the note comes to the top, where its reminder shows
-            failed.push(...(await liftInStacks(note.id)).map((error) => `${id}: ${error}`))
+            // TO THE TOP | in manual sorts and stacks
+            failed.push(...[...await liftInOrder(note, owner), ...await liftInStacks(note.id)].map((error) => `${id}: ${error}`))
 
             // DELIVER | no way to reach the owner still moves on, so it does not pile up
             const results = await deliver(owner, pushFor(note, reminder.task, logged.data))

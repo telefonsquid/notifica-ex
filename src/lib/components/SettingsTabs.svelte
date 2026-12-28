@@ -2,6 +2,8 @@
     import { unfold } from '#lib/motion.ts';
     import { ChevronDown } from '@lucide/svelte';
     import type { Component } from 'svelte';
+    import { MediaQuery } from 'svelte/reactivity';
+    import { tip } from '#lib/tooltip.svelte.ts';
 
     type Section = { id: string, label: string, icon: Component<{ class?: string, strokeWidth?: number }>, opensGroup: boolean }
 
@@ -19,6 +21,9 @@
     let tablist = $state<HTMLElement>()
     let indicator = $state({ x: 0, y: 0, width: 0, height: 0 })
     let ready = $state(false)
+
+    // Small tablets have no room for ten names in a row, only the current one shows
+    const tight = new MediaQuery('(width >= 40rem) and (width < 54rem)')
 
     let open = $state(false)        // The phone list
     let shown = $derived(sections.find((item) => item.id === current) ?? sections[0])
@@ -111,9 +116,10 @@
             aria-controls={item.id}
             tabindex={current === item.id ? 0 : -1}
             onclick={() => onpick(item.id)}
+            {@attach tight.current && current !== item.id && tip(item.label)}
         >
             <item.icon class="size-5 shrink-0" strokeWidth={1.75} />
-            <span class="max-w-full truncate">{item.label}</span>
+            <span class={['max-w-full truncate', tight.current && current !== item.id && 'sr-only']}>{item.label}</span>
         </button>
     {/each}
 </div>
@@ -211,7 +217,7 @@
         }
     }
 
-    /* Long names take more of the row, nine tabs no longer fit in equal shares */
+    /* Long names take more of the row, ten tabs no longer fit in equal shares */
     .tab {
         position: relative;
         display: flex;

@@ -227,6 +227,15 @@
             },
             {
                 "hidden": false,
+                "presentable": false,
+                "system": false,
+                "id": "bool2612280001",
+                "name": "remindersStay",
+                "required": false,
+                "type": "bool"
+            },
+            {
+                "hidden": false,
                 "id": "json2612070001",
                 "maxSize": 2000,
                 "name": "selectionBar",

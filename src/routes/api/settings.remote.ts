@@ -30,6 +30,13 @@ export const setCheckedLast = command(z.boolean(), async (checkedLast) => {
     return true
 });
 
+// REMINDERS ============================================================
+export const setRemindersStay = command(z.boolean(), async (remindersStay) => {
+    const me = signedIn()
+    unwrap(await updateOnePartial('users', me.id, { remindersStay }), 'Could not save the setting.')
+    return true
+});
+
 // SELECTION BAR ============================================================
 export const setSelectionBar = command(z.array(z.enum(BAR_KEYS)).max(BAR_KEYS.length), async (actions) => {
     const me = signedIn()

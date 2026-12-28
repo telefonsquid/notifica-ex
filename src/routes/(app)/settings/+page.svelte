@@ -28,12 +28,12 @@
     import Switch from '#lib/ui/Switch.svelte'
     import { SettingsScroll } from '#lib/settings_scroll.svelte.ts'
     import { hasPermission } from '#lib/user.ts'
-    import { Bell, CircleUserRound, Info, Palette, PanelsTopLeft, Plus, ScrollText, ShieldCheck, Tag, Users } from '@lucide/svelte'
+    import { Bell, CircleUserRound, Info, Palette, PanelsTopLeft, Plus, ScrollText, ShieldCheck, SlidersHorizontal, Tag, Users } from '@lucide/svelte'
     import { untrack } from 'svelte'
     import { createLabel, getLabels } from '#api/labels.remote.ts'
     import type { NoteColor } from '#lib/schemas/notes.ts'
     import { barActions, type BarAction } from '#lib/selection_bar.ts'
-    import { setCheckedLast, setNoteColor, setSelectionBar } from '#api/settings.remote.ts'
+    import { setCheckedLast, setNoteColor, setRemindersStay, setSelectionBar } from '#api/settings.remote.ts'
     import type { PageProps } from './$types';
 
     // PROPS
@@ -54,6 +54,11 @@
         if(await safeAction(setCheckedLast(on))) await invalidateAll()
     }
 
+    // REMINDERS
+    async function pickRemindersLift(on: boolean){
+        if(await safeAction(setRemindersStay(!on))) await invalidateAll()
+    }
+
     // SELECTION BAR | shows at once, saved in the background
     let barPick = $state<BarAction[] | null>(null)
     let barShown = $derived(barPick ?? barActions(data.user.selectionBar))
@@ -67,6 +72,7 @@
     // SECTIONS | each one lives here, the tabs and the stage follow | the app group sits apart from the settings
     const SECTIONS = [
         { id: 'appearance', label: 'Appearance', icon: Palette, body: appearanceSection },
+        { id: 'behaviour', label: 'Behaviour', icon: SlidersHorizontal, body: behaviourSection },
         { id: 'views', label: 'Views', icon: PanelsTopLeft, body: viewsSection },
         { id: 'labels', label: 'Labels', icon: Tag, body: labelsSection },
         { id: 'notifications', label: 'Notifications', icon: Bell, body: notificationsSection },
@@ -135,11 +141,23 @@
             <h3 class="type-meta mb-4 text-ink-faint">Default note color</h3>
             <DefaultColorPicker value={data.user.noteColor ?? ''} onpick={pickNoteColor} />
         </div>
+    </div>
+{/snippet}
+
+{#snippet behaviourSection()}
+    <div class="grid gap-10">
         <div>
             <h3 class="type-meta mb-4 text-ink-faint">Checklists</h3>
             <div class="flex min-h-14 items-center gap-3 rounded-card border border-line bg-card px-card">
                 <span class="flex-1 text-ink">Move checked items to the bottom</span>
                 <Switch checked={data.user.checkedLast ?? false} label="Move checked items to the bottom" onchange={pickCheckedLast} />
+            </div>
+        </div>
+        <div>
+            <h3 class="type-meta mb-4 text-ink-faint">Reminders</h3>
+            <div class="flex min-h-14 items-center gap-3 rounded-card border border-line bg-card px-card">
+                <span class="flex-1 text-ink">Move notes to the top when their reminder goes off</span>
+                <Switch checked={!data.user.remindersStay} label="Move notes to the top when their reminder goes off" onchange={pickRemindersLift} />
             </div>
         </div>
         <div>
