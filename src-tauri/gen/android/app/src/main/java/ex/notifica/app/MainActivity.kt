@@ -3,6 +3,8 @@ package ex.notifica.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -16,6 +18,7 @@ import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -23,6 +26,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
+import java.io.File
 import java.io.IOException
 import org.json.JSONArray
 import org.json.JSONObject
@@ -80,6 +84,22 @@ class MainActivity : TauriActivity() {
       null
     } catch (_: SecurityException) {
       null
+    }
+  }
+
+  // The clipboard holds an address, the app pasting reads the image from it | a new name each time, else apps show the image before
+  private fun putOnClipboard(png: ByteArray): Boolean {
+    return try {
+      val folder = File(cacheDir, "copied")
+      folder.deleteRecursively()
+      folder.mkdirs()
+      val file = File(folder, "image-${System.currentTimeMillis()}.png")
+      file.writeBytes(png)
+      val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+      getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newUri(contentResolver, "Image", uri))
+      true
+    } catch (_: IOException) {
+      false
     }
   }
 
@@ -144,6 +164,9 @@ class MainActivity : TauriActivity() {
       val rest = WindowInsetsCompat.Builder(insets).setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE).build()     // The page must not leave room for it a second time
       ViewCompat.onApplyWindowInsets(view, rest)
     }
+
+    // DOWNLOADS | a webview drops every download link nobody listens for
+    webView.setDownloadListener { url, agent, disposition, type, _ -> saveToDownloads(this, url, agent, disposition, type) }
 
     // BRIDGE | the only native calls pages of the server get
     webView.addJavascriptInterface(object {
@@ -275,6 +298,10 @@ class MainActivity : TauriActivity() {
 
       @JavascriptInterface
       fun sharedImage(index: Int) = sharedImages.getOrNull(index)?.let { readImage(it) }
+
+      // A PNG as base64
+      @JavascriptInterface
+      fun copyImage(png: String): Boolean = putOnClipboard(Base64.decode(png, Base64.DEFAULT))
     }, "NotificaAndroid")
 
     // BACK | closes an open overlay, else walks the server's pages, then hides the app

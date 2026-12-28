@@ -15,6 +15,7 @@
     import type { Stack } from '#lib/schemas/stacks.ts';
     import { DEFAULT_BAR, type BarAction } from '#lib/selection_bar.ts';
     import ColorPicker from './ColorPicker.svelte';
+    import ImageMenu from './ImageMenu.svelte';
     import { Archive, ArchiveRestore, BellOff, BellPlus, Check, ChevronRight, Copy, History, Layers, LayersMinus, LayersPlus, Lock, LockOpen, LogOut, Minus, Move, Palette, Pin, PinOff, SquareCheck, Tag, Trash2, X } from '@lucide/svelte';
     import { DropdownMenu as Menu } from 'bits-ui';
     import { kept } from '#lib/notes/note_list.ts';
@@ -35,6 +36,7 @@
         reminders,
         stacks,
         showing,
+        image,
         selected = false,
         bar = false,
         barActions = DEFAULT_BAR,
@@ -50,6 +52,7 @@
         reminders: Map<string, Reminder[]>
         stacks: StackIndex                                      // your stacks, which notes can join or leave
         showing: Set<string>                                    // the notes the view shows, a folded stack hides some of the notes it acts on
+        image?: { src: string, onremove?: () => void } | null       // the one the menu was opened on
         selected?: boolean
         bar?: boolean                                           // icon buttons for the selection bar instead of menu items
         barActions?: BarAction[]                                // the ones the account picked for the bar
@@ -222,6 +225,11 @@
     {/if}
     {@render actionItems()}
 {:else}
+
+{#if image}
+    <ImageMenu {...image} />
+    <Menu.Separator class="menu-separator" />
+{/if}
 
 {#if onfan}
     <Menu.Item class="menu-item" onSelect={onfan}><Layers class="size-4" />Open stack</Menu.Item>

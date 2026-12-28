@@ -8,6 +8,7 @@ type ViewerImage = {
     preview: string                     // already loaded by the card, shows until the full one is there
     ratio: number                       // width over height, so the frame has its size before anything loads
     origin?: HTMLElement                // the element showing it on the card
+    onremove?: () => void               // missing where the note can only be read
 }
 
 export const viewer = $state({
@@ -21,4 +22,12 @@ export function showImages(images: ViewerImage[], index = 0){
     viewer.images = images
     viewer.index = index
     viewer.open = true
+}
+
+// The next image takes its place, the last one closes the viewer
+export function removeShown(){
+    const [removed] = viewer.images.splice(viewer.index, 1)
+    viewer.index = Math.max(0, Math.min(viewer.index, viewer.images.length - 1))
+    if(!viewer.images.length) viewer.open = false
+    removed?.onremove?.()
 }

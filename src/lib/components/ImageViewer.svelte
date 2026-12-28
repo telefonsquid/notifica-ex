@@ -1,10 +1,12 @@
 <script lang="ts">
     import { syncStatusBar } from '#lib/android.ts';
+    import ImageMenu from '#lib/components/ImageMenu.svelte';
     import { duration, easing } from '#lib/motion.ts';
-    import { viewer } from '#lib/singletons/image_viewer.svelte.ts';
+    import { removeShown, viewer } from '#lib/singletons/image_viewer.svelte.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import { ChevronLeft, ChevronRight, Download, ExternalLink, X } from '@lucide/svelte';
-    import { Dialog } from 'bits-ui';
+    import { ContextMenu, Dialog } from 'bits-ui';
+    import { MediaQuery } from 'svelte/reactivity';
     import { fade } from 'svelte/transition';
 
     /*
@@ -26,6 +28,14 @@
 
     // Light status bar icons over the dark backdrop in the Android app
     $effect(() => syncStatusBar(viewer.open ? 'dark' : undefined))
+
+    // A finger held on the image opens its menu, a mouse keeps the browser's own
+    const touch = new MediaQuery('(hover: none)')
+
+    function remove(){
+        stepping = true
+        removeShown()
+    }
 
     // NAVIGATION
     function go(step: number){
@@ -135,10 +145,21 @@
                         <button class="veil absolute inset-0 cursor-default" tabindex="-1" aria-hidden="true" onclick={() => viewer.open = false} transition:fade={{ duration: duration('slow'), easing: easing('emphasized') }}></button>
 
                         {#key viewer.index}
-                            <figure class="frame relative" style:--ratio={image.ratio} transition:zoom|global>
-                                <img src={image.preview} alt="" class="absolute inset-0 size-full object-contain" />
-                                <img src={image.src} alt="" class={['full absolute inset-0 size-full object-contain', loaded && 'loaded']} onload={(event) => loadedSrc = event.currentTarget.getAttribute('src') ?? ''} />
-                            </figure>
+                            <ContextMenu.Root>
+                                <ContextMenu.Trigger disabled={!touch.current}>
+                                    {#snippet child({ props })}
+                                        <figure {...props} class="frame relative" style:--ratio={image.ratio} transition:zoom|global>
+                                            <img src={image.preview} alt="" class="absolute inset-0 size-full object-contain" />
+                                            <img src={image.src} alt="" class={['full absolute inset-0 size-full object-contain', loaded && 'loaded']} onload={(event) => loadedSrc = event.currentTarget.getAttribute('src') ?? ''} />
+                                        </figure>
+                                    {/snippet}
+                                </ContextMenu.Trigger>
+                                <ContextMenu.Portal>
+                                    <ContextMenu.Content class="menu z-[90]!" collisionPadding={12}>
+                                        <ImageMenu src={image.src} onremove={image.onremove && remove} />
+                                    </ContextMenu.Content>
+                                </ContextMenu.Portal>
+                            </ContextMenu.Root>
                         {/key}
 
                         <!-- CONTROLS -->

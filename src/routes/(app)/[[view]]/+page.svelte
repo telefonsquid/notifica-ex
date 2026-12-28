@@ -16,6 +16,9 @@
     import { noteEditor } from '#lib/notes/note_editor.svelte.ts';
     import { NoteGrid } from '#lib/grid/note_grid.svelte.ts';
     import { NoteOpening } from '#lib/grid/note_opening.svelte.ts';
+    import { canEdit } from '#lib/notes/access.ts';
+    import { removeImage } from '#lib/notes/image_actions.ts';
+    import { imageUrl } from '#lib/notes/images.ts';
     import { hiddenNotes, removeNotes } from '#lib/notes/note_removal.ts';
     import { onAndroidEvent } from '#lib/android.ts';
     import { takeShare } from '#lib/android_share.ts';
@@ -233,6 +236,24 @@
         return own.every((note) => selected.has(note.id)) ? selection : own
     }
 
+    // IMAGE UNDER THE MENU | a closed card's cover takes every press, so the image is found by position
+    let pressed = $state<{ note: string, name: string } | null>(null)
+
+    function pressImage(event: PointerEvent, note: Note) {
+        const cell = event.currentTarget as HTMLElement
+        const found = [...cell.querySelectorAll<HTMLElement>('[data-image]')].find((image) => {
+            const box = image.getBoundingClientRect()
+            return event.clientX >= box.left && event.clientX < box.right && event.clientY >= box.top && event.clientY < box.bottom
+        })
+        pressed = found ? { note: note.id, name: found.dataset.image! } : null
+    }
+
+    function imageOf(note: Note) {
+        if (pressed?.note !== note.id || !note.images.includes(pressed.name)) return null
+        const { name } = pressed
+        return { src: imageUrl(note.id, name, 'full'), onremove: canEdit(note, me) ? () => removeImage(note.id, name) : undefined }
+    }
+
     let barActions = $derived(pickedBarActions(page.data.user.selectionBar))
 
     function selectAll() {
@@ -381,7 +402,7 @@
                     {:else if !windowed || open || index < CARDS_ALWAYS_SHOWN || cards.shows(entry.id)}
                     <!-- A finger opens the menu with a long press | the open note keeps the trigger but turns it off -->
                     <ContextMenu.Root>
-                        <ContextMenu.Trigger class="block" disabled={open || arranging}>
+                        <ContextMenu.Trigger class="block" disabled={open || arranging} onpointerdowncapture={(event: PointerEvent) => pressImage(event, note)}>
                             {#if entry.kind === 'stack'}
                             <StackCard
                                 stack={entry.stack}
@@ -424,6 +445,7 @@
                                     {stacks}
                                     {showing}
                                     reminders={remindersByNote}
+                                    image={imageOf(note)}
                                     selected={picked}
                                     onselect={() => selected.toggleGroup(group)}
                                     onfan={entry.kind === 'stack' ? () => fan.open(entry.stack.id) : undefined}

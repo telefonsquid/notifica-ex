@@ -1,9 +1,12 @@
 <script lang="ts">
+    import ImageMenu from '#lib/components/ImageMenu.svelte';
     import { imageUrl } from '#lib/notes/images.ts';
     import { rise, unfold } from '#lib/motion.ts';
     import { showImages } from '#lib/singletons/image_viewer.svelte.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import { Download, Expand, X } from '@lucide/svelte';
+    import { ContextMenu } from 'bits-ui';
+    import { MediaQuery } from 'svelte/reactivity';
 
     /*
         The images on top of a note, edge to edge. One shows whole, more share a grid of squares.
@@ -39,10 +42,14 @@
                 src: imageUrl(note, name, 'full'),
                 preview: imageUrl(note, name),
                 ratio: shown?.naturalWidth && shown.naturalHeight ? shown.naturalWidth / shown.naturalHeight : 1,
-                origin: cells[i]
+                origin: cells[i],
+                onremove: onremove && (() => onremove(name))
             }
         }), index)
     }
+
+    // A finger held on an open note's image opens its menu | a mouse keeps the browser's own, a closed card brings the note's
+    const touch = new MediaQuery('(hover: none)')
 
     // A closed card lets clicks through to its cover, so the hovered image is found by position
     let hovered = $state(-1)
@@ -73,34 +80,45 @@
     <div class={['gallery relative -mx-card -mt-card grid gap-0.5 overflow-hidden', alone && 'alone -mb-card', count === 1 && 'single', !editable && 'pointer-events-none']} {@attach track} style:grid-template-columns={`repeat(${columns}, minmax(0, 1fr))`} in:rise={{ y: 0, scale: 1, duration: 'base' }} out:unfold>
         {#each images as name, index (name)}
             {@const src = imageUrl(note, name)}
-            <figure bind:this={cells[index]} class={['cell relative overflow-hidden', columns > 1 && 'aspect-square']}>
-                <!-- Opens the viewer, only while open since the closed card is one big button -->
-                <button class="block size-full cursor-zoom-in" tabindex={editable ? 0 : -1} aria-label="View image" onclick={() => view(index)}>
-                    <img {src} alt="" loading="lazy" decoding="async" class="shown relative size-full object-cover" />
-                </button>
-
-                {#if editable}
-                    <div class="controls absolute top-2 right-2 flex gap-1.5">
-                        <button class="control" aria-label="View whole image" onclick={() => view(index)}>
-                            <Expand class="size-3.5" />
-                        </button>
-                        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the image url is resolved already -->
-                        <a class="control" href={imageUrl(note, name, 'full')} download aria-label="Download image" {@attach tip('Download')}>
-                            <Download class="size-3.5" />
-                        </a>
-                        {#if onremove}
-                            <button class="control" aria-label="Remove image" onclick={() => onremove(name)}>
-                                <X class="size-4" />
+            <ContextMenu.Root>
+                <ContextMenu.Trigger disabled={!editable || !touch.current}>
+                    {#snippet child({ props })}
+                        <figure {...props} bind:this={cells[index]} data-image={name} class={['cell relative overflow-hidden', columns > 1 && 'aspect-square']}>
+                            <!-- Opens the viewer, only while open since the closed card is one big button -->
+                            <button class="block size-full cursor-zoom-in" tabindex={editable ? 0 : -1} aria-label="View image" onclick={() => view(index)}>
+                                <img {src} alt="" loading="lazy" decoding="async" class="shown relative size-full object-cover" />
                             </button>
-                        {/if}
-                    </div>
-                {:else}
-                    <!-- The one part of a closed card that takes clicks | bottom right, the card's archive and pin take the top -->
-                    <button class={['control closed-view pointer-events-auto absolute right-2 bottom-2', hovered === index && 'hovered']} aria-label="View whole image" onpointerdown={(event) => event.stopPropagation()} onclick={() => view(index)}>
-                        <Expand class="size-3.5" />
-                    </button>
-                {/if}
-            </figure>
+
+                            {#if editable}
+                                <div class="controls absolute top-2 right-2 flex gap-1.5">
+                                    <button class="control" aria-label="View whole image" onclick={() => view(index)}>
+                                        <Expand class="size-3.5" />
+                                    </button>
+                                    <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the image url is resolved already -->
+                                    <a class="control" href={imageUrl(note, name, 'full')} download aria-label="Download image" {@attach tip('Download')}>
+                                        <Download class="size-3.5" />
+                                    </a>
+                                    {#if onremove}
+                                        <button class="control" aria-label="Remove image" onclick={() => onremove(name)}>
+                                            <X class="size-4" />
+                                        </button>
+                                    {/if}
+                                </div>
+                            {:else}
+                                <!-- The one part of a closed card that takes clicks | bottom right, the card's archive and pin take the top -->
+                                <button class={['control closed-view pointer-events-auto absolute right-2 bottom-2', hovered === index && 'hovered']} aria-label="View whole image" onpointerdown={(event) => event.stopPropagation()} onclick={() => view(index)}>
+                                    <Expand class="size-3.5" />
+                                </button>
+                            {/if}
+                        </figure>
+                    {/snippet}
+                </ContextMenu.Trigger>
+                <ContextMenu.Portal>
+                    <ContextMenu.Content class="menu" collisionPadding={12}>
+                        <ImageMenu src={imageUrl(note, name, 'full')} onremove={onremove && (() => onremove(name))} />
+                    </ContextMenu.Content>
+                </ContextMenu.Portal>
+            </ContextMenu.Root>
         {/each}
         {#each uploads as upload (upload.key)}
             <figure class={['cell uploading relative overflow-hidden', columns > 1 && 'aspect-square']}>
