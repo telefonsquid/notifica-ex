@@ -1,11 +1,11 @@
 import { formatBytes } from '#lib/limits.ts';
 import { IMAGE_THUMB, IMAGE_TYPES, LIMITS, UPLOAD_FORM_OVERHEAD } from '#lib/schema_limits.ts';
 import { isId } from '#lib/schemas/base.ts';
-import { fileNameSchema, type Note } from '#lib/schemas/notes.ts';
+import { fileNameSchema, type FileField, type Note } from '#lib/schemas/notes.ts';
 import type { FileLimits, User } from '#lib/schemas/users.ts';
 import { limitsFor } from '#lib/server/limits.ts';
 import { requireEditableNote, requireNote } from '#lib/server/note_access.ts';
-import { addNoteFile, fetchNoteFile, type FileField } from '#lib/server/note_files.ts';
+import { addNoteFile, fetchNoteFile } from '#lib/server/note_files.ts';
 import { signedIn } from '#lib/server/signed_in.ts';
 import { error, json, type RequestEvent } from '@sveltejs/kit';
 

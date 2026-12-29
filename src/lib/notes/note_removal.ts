@@ -1,13 +1,13 @@
 import { browser } from '$app/env';
 import { resolve } from '$app/paths';
 import { dropNotes, kept } from '#lib/notes/note_list.ts';
-import { dismiss, notifyUndo } from '#lib/notifications.svelte.ts';
+import { dismiss, notify, notifyUndo } from '#lib/notifications.svelte.ts';
 import { archiveChange } from '#lib/notes/notes.ts';
 import { removalQueue, type RemovedNote } from '#lib/notes/removals.ts';
 import { safeAction } from '#lib/safe_action.ts';
 import type { Note } from '#lib/schemas/notes.ts';
 import { SvelteSet } from 'svelte/reactivity';
-import { removeNote, updateNote } from '#api/notes.remote.ts';
+import { removeNotes as sendRemovals, updateNote } from '#api/notes.remote.ts';
 
 // Notes go at once and come with an Undo, the server only hears of it once the toast ends
 
@@ -16,17 +16,24 @@ const JUST_REMOVED = 'notes-just-removed'
 // Hidden from the page while their toast is up
 export const hiddenNotes = new SvelteSet<string>()
 
+const counted = (notes: unknown[]) => notes.length === 1 ? 'Note' : `${notes.length} notes`
+
 // A note the server refused comes back, the toast says why
 const queue = removalQueue({
     hidden: hiddenNotes,
     toast(notes, me, undo, end){
         const owned = notes.filter((note) => note.owner === me).length
-        const what = notes.length === 1 ? 'Note' : `${notes.length} notes`
+        const what = counted(notes)
         return notifyUndo(owned === notes.length ? `${what} deleted` : owned ? `${what} deleted or left` : `${what} left`, undo, end)
     },
     dismiss,
-    remove: (note) => safeAction(removeNote(note.id)),
-    drop: (notes) => dropNotes(notes.map((note) => note.id)),
+    async remove(ids){
+        const gone = await safeAction(sendRemovals(ids))
+        if(!gone) return []
+        if(gone.length < ids.length) notify('Some notes could not be removed.', { type: 'error' })
+        return gone
+    },
+    drop: dropNotes,
     send(notes){
         const ids = notes.map((note) => note.id)
         sessionStorage.setItem(JUST_REMOVED, JSON.stringify(ids))
@@ -62,7 +69,7 @@ if(browser){
 // The notes as they were before an archive press go back on Undo
 export function offerArchiveUndo(before: Pick<Note, 'id' | 'archived' | 'pinned'>[], archived: boolean){
     if(!before.length) return
-    const what = before.length === 1 ? 'Note' : `${before.length} notes`
+    const what = counted(before)
     notifyUndo(archived ? `${what} archived` : `${what} back from the archive`, () => {
         for(const { id, archived, pinned } of before) safeAction(kept(updateNote({ id, archived, pinned })))
     })

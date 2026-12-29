@@ -4,20 +4,21 @@ import { archiveChange, freshDefaults, pickedColor } from '#lib/notes/notes.ts';
 import { describeRule } from '#lib/reminders/reminders.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { idSchema, limitedText } from '#lib/schemas/base.ts';
-import { fileNameSchema, labelNameSchema, noteColorSchema, noteContentSchema, type Label, type Note } from '#lib/schemas/notes.ts';
+import { fileFieldSchema, fileNameSchema, labelNameSchema, noteColorSchema, noteContentSchema, type FileField, type Label, type Note } from '#lib/schemas/notes.ts';
 import { reminderRuleSchema, type Occurrence, type Reminder } from '#lib/schemas/reminders.ts';
 import type { User } from '#lib/schemas/users.ts';
 import { addLabel, changeLabel, dropLabel, findLabel, labelIds, labelsOf } from '#lib/server/labels.ts';
-import { collaboratorChanges, getAllNotesFor, requireEditableNote, requireNote } from '#lib/server/note_access.ts';
+import { collaboratorChanges, notesOf, requireEditableNote, requireNote } from '#lib/server/note_access.ts';
 import { duplicateFor } from '#lib/server/note_duplicate.ts';
 import { checkFile, checkRoom } from '#lib/server/note_file_routes.ts';
 import { addNoteFile, removeNoteFile } from '#lib/server/note_files.ts';
 import { checkOffNewest, historyOf, setOneDone } from '#lib/server/occurrences.ts';
 import { fetchRemoteImage, MAX_EDGE } from '#lib/server/remote_image.ts';
-import { getAllOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
-import { changeReminder, deleteReminder, storeReminder } from '#lib/server/reminder_rules.ts';
+import { insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
+import { changeReminder, deleteReminder, remindersOf, storeReminder } from '#lib/server/reminder_rules.ts';
 import { unwrap } from '#lib/server/result.ts';
-import { noteText, wordsOf } from '#lib/views.ts';
+import { stacksOf } from '#lib/server/stacks.ts';
+import { hasWords, wordsOf } from '#lib/views.ts';
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 
@@ -61,7 +62,7 @@ const searchNotes = tool({
         limit: z.number().int().min(1).max(100).default(20)
     }),
     run: async (input, user) => {
-        const [notes, labels] = await Promise.all([notesOf(user), labelsOf(user.id)])
+        const [notes, labels] = await Promise.all([notesOf(user.id), labelsOf(user.id)])
         const label = input.label ? findLabel(labels, input.label) : null
         if(input.label && !label) error(404, `No label called ${input.label}.`)
 
@@ -72,8 +73,7 @@ const searchNotes = tool({
             if(input.pinned !== undefined && note.pinned !== input.pinned) return false
             if(label && !note.labels.includes(label.id)) return false
             if(input.open_tasks !== undefined && tasksOf(note.body).includes(false) !== input.open_tasks) return false
-            const text = noteText(note)
-            return words.every((word) => text.includes(word))
+            return hasWords(note, words)
         })
 
         return { total: found.length, notes: found.slice(0, input.limit).map((note) => summaryOf(note, labels, user)) }
@@ -87,7 +87,7 @@ const getNote = tool({
     readOnly: true,
     input: z.object({ id: idSchema }),
     run: async ({ id }, user) => {
-        const [note, labels, reminders] = await Promise.all([requireNote(id, user.id), labelsOf(user.id), remindersOf(user)])
+        const [note, labels, reminders] = await Promise.all([requireNote(id, user.id), labelsOf(user.id), remindersOf(user.id)])
         return {
             ...summaryOf(note, labels, user),
             body: note.body,
@@ -221,7 +221,7 @@ const removeNoteFileTool = tool({
     description: 'Removes one image or attached file for good, by the name get_note lists.',
     readOnly: false,
     destructive: true,
-    input: z.object({ id: idSchema, field: z.enum(['images', 'attachments']).default('images'), name: fileNameSchema }),
+    input: z.object({ id: idSchema, field: fileFieldSchema.default('images'), name: fileNameSchema }),
     run: async ({ id, field, name }, user) => {
         const note = await requireEditableNote(id, user.id)
         if(!note[field].includes(name)) error(404, 'The note has no such file.')
@@ -241,7 +241,7 @@ const listLabels = tool({
     readOnly: true,
     input: z.object({}),
     run: async (_, user) => {
-        const [labels, notes] = await Promise.all([labelsOf(user.id), notesOf(user)])
+        const [labels, notes] = await Promise.all([labelsOf(user.id), notesOf(user.id)])
         return labels.map((label) => ({ id: label.id, name: label.name, color: label.color, notes: notes.filter((note) => note.labels.includes(label.id)).length }))
     }
 })
@@ -301,8 +301,8 @@ const listStacks = tool({
     readOnly: true,
     input: z.object({}),
     run: async (_, user) => {
-        const [stacks, notes] = await Promise.all([getAllOwned('stacks', user.id, { sort: 'created' }), notesOf(user)])
-        const index = indexStacks(notes, unwrap(stacks, 'Could not load stacks.'))
+        const [stacks, notes] = await Promise.all([stacksOf(user.id), notesOf(user.id)])
+        const index = indexStacks(notes, stacks)
         return index.stacks.map((stack) => ({ id: stack.id, name: stack.name || null, notes: index.members.get(stack.id)!.map(({ id, title }) => ({ id, title })) }))
     }
 })
@@ -324,7 +324,7 @@ const listReminders = tool({
     readOnly: true,
     input: z.object({ note: idSchema.optional().describe('Only the reminders on this note') }),
     run: async ({ note }, user) => {
-        const reminders = await remindersOf(user)
+        const reminders = await remindersOf(user.id)
         return reminders.filter((reminder) => !note || reminder.note === note).map(reminderOf)
     }
 })
@@ -403,14 +403,6 @@ export const TOOLS: Tool[] = [searchNotes, getNote, createNote, updateNote, setT
 
 
 // HELPERS ====================================================================================================
-async function notesOf(user: User) {
-    return unwrap(await getAllNotesFor(user.id, { sort: '-pinned,-updated' }), 'Could not load notes.')
-}
-
-async function remindersOf(user: User) {
-    return unwrap(await getAllOwned('reminders', user.id, { sort: 'next' }), 'Could not load reminders.')
-}
-
 // Labels of someone else's note stay theirs, so only the user's own show
 function summaryOf(note: Note, labels: Label[], user: User) {
     const tasks = tasksOf(note.body)
@@ -430,7 +422,7 @@ function summaryOf(note: Note, labels: Label[], user: User) {
     }
 }
 
-function filesOf(note: Note, field: 'images' | 'attachments') {
+function filesOf(note: Note, field: FileField) {
     return note[field].map((name) => ({ name, shown: note.fileInfo?.[name]?.name ?? null, bytes: note.fileInfo?.[name]?.bytes ?? null }))
 }
 

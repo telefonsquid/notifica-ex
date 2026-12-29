@@ -196,7 +196,7 @@
 {/snippet}
 
 {#snippet actionItems()}
-    {#each actions as action (action.run)}
+    {#each actions as action (action.key)}
         {#if bar}
             <button class="icon-button size-10 rounded-full" aria-label={action.label} onclick={action.run} {@attach tip(action.label)}><action.icon class="size-4.5" /></button>
         {:else}

@@ -5,9 +5,9 @@ import type { User } from '#lib/schemas/users.ts';
 import { getAllNotesFor } from '#lib/server/note_access.ts';
 import { deleteOne, findOne, getAll, getAllOwned, getOne, getOwned, insertOnePartial, run } from '#lib/server/queries.ts';
 import { orNull, unwrap } from '#lib/server/result.ts';
+import { hashOf, newSecret } from '#lib/server/secrets.ts';
 import { hasPermission } from '#lib/user.ts';
 import { error } from '@sveltejs/kit';
-import { createHash, randomBytes } from 'node:crypto';
 
 /*
     Who someone may share notes with. Admins see every account, everyone else only their
@@ -16,11 +16,6 @@ import { createHash, randomBytes } from 'node:crypto';
 */
 
 const INVITE_DAYS = 7
-
-// Links carry 192 random bits, a plain hash is enough to keep them safe at rest
-function hashOf(token: string) {
-    return createHash('sha256').update(token).digest('hex')
-}
 
 function personOf({ id, name, email }: Pick<User, 'id' | 'name' | 'email'>): Person {
     return { id, name: name || email.split('@')[0] }
@@ -44,7 +39,7 @@ export async function listInvites(owner: string): Promise<InviteSummary[]> {
 export async function createInvite(owner: string) {
     if((await listInvites(owner)).length >= LIMITS.INVITES) error(400, `At most ${LIMITS.INVITES} invite links can be open at once.`)
 
-    const token = randomBytes(24).toString('base64url')
+    const token = newSecret()
     const expires = new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000).toISOString()
     const stored = unwrap(await insertOnePartial('invites', { owner, hash: hashOf(token), expires }), 'Could not create the invite link.')
 

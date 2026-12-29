@@ -1,12 +1,12 @@
 import { LIMITS } from '#lib/schema_limits.ts';
 import { idSchema } from '#lib/schemas/base.ts';
-import { stackNameSchema, stackNotesSchema, stackOrderSchema, type Stack } from '#lib/schemas/stacks.ts';
+import { isStack, stackNameSchema, stackNotesSchema, type Stack } from '#lib/schemas/stacks.ts';
 import { getNoteFor, requireNote } from '#lib/server/note_access.ts';
-import { deleteOne, getAllOwned, getOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
+import { deleteOne, getOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
 import { command, query } from '#lib/server/remote_function_error_trace.ts';
 import { unwrap } from '#lib/server/result.ts';
 import { signedIn } from '#lib/server/signed_in.ts';
-import { keepOnly } from '#lib/server/stacks.ts';
+import { keepOnly, stacksOf } from '#lib/server/stacks.ts';
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 
@@ -15,7 +15,7 @@ import { z } from 'zod';
 export const getStacks = query(async () => {
 
     const me = signedIn()
-    return unwrap(await getAllOwned('stacks', me.id, { sort: 'created' }), 'Could not load stacks.')
+    return await stacksOf(me.id)
 
 });
 
@@ -24,15 +24,16 @@ export const stackNotes = command(z.object({ notes: stackNotesSchema, into: idSc
 
     // NOTES AND TARGET
     const me = signedIn()
-    if(!into && notes.length < 2) error(400, 'A stack needs at least two notes.')
+    if(!into && !isStack(notes)) error(400, 'A stack needs at least two notes.')
     await Promise.all(notes.map((id) => requireNote(id, me.id)))
     const target = into ? unwrap(await getOwned('stacks', into, me.id), 'Stack not found.') : null
 
     // INTO THE STACK
     const members = [...new Set([...(target?.notes ?? []), ...notes])]
     if(members.length > LIMITS.STACK_NOTES) error(400, `A stack holds at most ${LIMITS.STACK_NOTES} notes.`)
-    const stacks = await release(me.id, notes, target?.id)
-    if(!target && stacks.length >= LIMITS.STACKS) error(400, `You can have at most ${LIMITS.STACKS} stacks.`)
+    const { losing, left } = await planRelease(me.id, notes, target?.id)
+    if(!target && left.length >= LIMITS.STACKS) error(400, `You can have at most ${LIMITS.STACKS} stacks.`)
+    await release(losing)
 
     const stack = target
         ? unwrap(await updateOnePartial('stacks', target.id, { notes: members }), 'Could not add to the stack.')
@@ -56,17 +57,18 @@ export const unstackNotes = command(z.object({ id: idSchema, notes: stackNotesSc
 });
 
 // Puts a stack back as it was before an unstack, under a new id once it fell apart | notes gone meanwhile stay out
-export const restoreStack = command(z.object({ id: idSchema, name: stackNameSchema, notes: stackOrderSchema }), async ({ id, name, notes }) => {
+export const restoreStack = command(z.object({ id: idSchema, name: stackNameSchema, notes: stackNotesSchema }), async ({ id, name, notes }) => {
 
     // NOTES STILL THERE
     const me = signedIn()
     const found = await Promise.all(notes.map((note) => getNoteFor(note, me.id)))
     const members = notes.filter((_, index) => found[index].success)
-    if(members.length < 2) return null
+    if(!isStack(members)) return null
 
     // BACK IN PLACE | the old record if it is still around
-    const stacks = await release(me.id, members, id)
-    const kept = stacks.find((stack) => stack.id === id)
+    const { losing, left } = await planRelease(me.id, members, id)
+    await release(losing)
+    const kept = left.find((stack) => stack.id === id)
     const stack = kept
         ? unwrap(await updateOnePartial('stacks', id, { name, notes: members }), 'Could not restore the stack.')
         : unwrap(await insertOnePartial('stacks', { owner: me.id, name, notes: members }), 'Could not restore the stack.')
@@ -88,7 +90,7 @@ export const renameStack = command(z.object({ id: idSchema, name: stackNameSchem
 });
 
 // New order from the browser, the first note becomes the head | notes it can't see keep their place at the end
-export const reorderStack = command(z.object({ id: idSchema, notes: stackOrderSchema }), async ({ id, notes }) => {
+export const reorderStack = command(z.object({ id: idSchema, notes: stackNotesSchema }), async ({ id, notes }) => {
 
     const me = signedIn()
     const stack = unwrap(await getOwned('stacks', id, me.id), 'Stack not found.')
@@ -115,15 +117,21 @@ export const dissolveStack = command(idSchema, async (id) => {
 
 });
 
-// Other stacks of yours give the notes up, the one they go into keeps them | the stacks left over
-async function release(owner: string, notes: string[], keep?: string): Promise<Stack[]> {
+// TAKING NOTES OUT OF OTHER STACKS ===================================
+type Losing = { stack: Stack, notes: string[] }[]
 
-    const stacks = unwrap(await getAllOwned('stacks', owner), 'Could not load stacks.')
-    const left: Stack[] = []
-    for(const stack of stacks){
-        const kept = stack.notes.filter((id) => !notes.includes(id))
-        const untouched = stack.id === keep || kept.length === stack.notes.length
-        if(untouched || await keepOnly(stack, kept)) left.push(stack)
-    }
-    return left
+// The stacks that lose some of the notes, with what stays in them, and the ones still there afterwards | the stack they go into keeps them
+async function planRelease(owner: string, notes: string[], keep?: string): Promise<{ losing: Losing, left: Stack[] }> {
+
+    const stacks = await stacksOf(owner)
+    const losing = stacks
+        .filter((stack) => stack.id !== keep && stack.notes.some((id) => notes.includes(id)))
+        .map((stack) => ({ stack, notes: stack.notes.filter((id) => !notes.includes(id)) }))
+
+    const fallen = new Set(losing.filter((one) => !isStack(one.notes)).map((one) => one.stack))
+    return { losing, left: stacks.filter((stack) => !fallen.has(stack)) }
+}
+
+async function release(losing: Losing) {
+    for(const { stack, notes } of losing) await keepOnly(stack, notes)
 }

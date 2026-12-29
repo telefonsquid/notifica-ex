@@ -5,11 +5,12 @@ import z from 'zod';
 // Empty shows as Stack
 export const stackNameSchema = limitedText('Stack name', LIMITS.STACK_NAME).trim();
 
-// A new stack needs two, one can join a stack that exists
+// One note can join a stack that exists, a new one needs STACK_LEAST
 export const stackNotesSchema = z.array(idSchema).min(1, 'Pick a note to stack.').max(LIMITS.STACK_NOTES, `A stack holds at most ${LIMITS.STACK_NOTES} notes.`);
 
-// The notes of a stack in a new order
-export const stackOrderSchema = z.array(idSchema).min(1, 'The stack has no notes.').max(LIMITS.STACK_NOTES, `A stack holds at most ${LIMITS.STACK_NOTES} notes.`);
+// Fewer notes are no stack
+export const STACK_LEAST = 2;
+export const isStack = (notes: unknown[]) => notes.length >= STACK_LEAST;
 
 // Belongs to whoever stacked it | the notes in it may be shared, the stack never is
 export type Stack = RecordModel & {

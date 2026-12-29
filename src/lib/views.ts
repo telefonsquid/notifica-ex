@@ -182,8 +182,15 @@ export function matchesView(note: Note, filter: ViewFilter, context: MatchContex
     return wordsOf(filter.words, filter.matchCase).every((word) => text.includes(word)) && !wordsOf(filter.without, filter.matchCase).some((word) => text.includes(word))
 }
 
+// Every word somewhere in the note, what a search asks for
+export function hasWords(note: Note, words: string[]): boolean {
+    if(!words.length) return true
+    const text = noteText(note)
+    return words.every((word) => text.includes(word))
+}
+
 // Lowercased unless the case has to match, ready to look for words in
-export function noteText(note: Note, titleOnly = false, matchCase = false): string {
+function noteText(note: Note, titleOnly = false, matchCase = false): string {
     const text = titleOnly ? note.title : `${note.title} ${note.body}`
     return matchCase ? text : text.toLowerCase()
 }

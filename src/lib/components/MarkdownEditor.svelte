@@ -157,7 +157,7 @@
     function moveItem(instance: Editor, at: number | undefined, from: number, to: number){
         const list = at === undefined ? null : instance.state.doc.nodeAt(at)
         if(at === undefined || !list) return
-        const items = [...Array(list.childCount).keys()].map((index) => list.child(index))
+        const items = [...list.children]
         items.splice(to, 0, ...items.splice(from, 1))
         instance.view.dispatch(instance.state.tr.replaceWith(at + 1, at + list.nodeSize - 1, Fragment.fromArray(items)))
     }
@@ -170,7 +170,7 @@
         const list = place.parent
         if(list.type.name !== 'taskList') return
 
-        const items = [...Array(list.childCount).keys()].map((index) => list.child(index))
+        const items = list.children
         const order = sunkOrder(items.map((item) => !!item.attrs.checked), place.index())
         if(order.every((from, to) => from === to)) return
 
@@ -202,7 +202,7 @@
         const target = targetAt === undefined ? null : doc.nodeAt(targetAt)
         if(at === undefined || targetAt === undefined || !source || !target) return
 
-        const offset = (list: typeof source, index: number) => [...Array(index).keys()].reduce((sum, i) => sum + list.child(i).nodeSize, 1)
+        const offset = (list: typeof source, index: number) => list.children.slice(0, index).reduce((sum, item) => sum + item.nodeSize, 1)
         const item = source.child(from)
         const start = at + offset(source, from)
 

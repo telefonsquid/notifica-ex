@@ -8,8 +8,8 @@ import { streamSubject } from '#lib/server/app_stream.ts';
 import { deliverTest } from '#lib/server/delivery.ts';
 import { checkOffNewest, completeEarly, getOccurrenceAt, getOpenOccurrences, historyOf, setDone, setOneDone, snooze } from '#lib/server/occurrences.ts';
 import { parseSlot } from '#lib/server/push.ts';
-import { deleteOne, findOne, getAllOwned, getOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
-import { changeReminder, deleteReminder, requireReminder, storeReminder } from '#lib/server/reminder_rules.ts';
+import { deleteOne, findOne, getOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
+import { changeReminder, deleteReminder, remindersOf, requireReminder, storeReminder } from '#lib/server/reminder_rules.ts';
 import { command, query } from '#lib/server/remote_function_error_trace.ts';
 import { orNull, unwrap } from '#lib/server/result.ts';
 import { signedIn } from '#lib/server/signed_in.ts';
@@ -21,7 +21,7 @@ import { z } from 'zod';
 export const getReminders = query(async () => {
 
     const me = signedIn()
-    return unwrap(await getAllOwned('reminders', me.id, { sort: 'next' }), 'Could not load reminders.')
+    return await remindersOf(me.id)
 
 });
 

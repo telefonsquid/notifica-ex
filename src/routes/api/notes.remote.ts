@@ -2,9 +2,9 @@ import z from 'zod';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { idSchema } from '#lib/schemas/base.ts';
 import { keyOf } from '#lib/notes/note_crypto.ts';
-import { fileNameSchema, noteContentSchema, notePositionSchema, sealedSchema } from '#lib/schemas/notes.ts';
+import { fileFieldSchema, fileNameSchema, noteContentSchema, notePositionSchema, removalSchema, sealedSchema } from '#lib/schemas/notes.ts';
 import { error } from '@sveltejs/kit';
-import { collaboratorChanges, dropLostReminders, getAllNotesFor, ownLabels, removeFor, requireEditableNote, requireOwnNote } from '#lib/server/note_access.ts';
+import { collaboratorChanges, dropLostReminders, notesOf, ownLabels, removeAllFor, requireEditableNote, requireOwnNote } from '#lib/server/note_access.ts';
 import { peopleFor } from '#lib/server/contacts.ts';
 import { duplicateFor } from '#lib/server/note_duplicate.ts';
 import { removeNoteFile } from '#lib/server/note_files.ts';
@@ -20,7 +20,7 @@ import { getStacks } from '#api/stacks.remote.ts';
 export const getNotes = query(async () => {
 
     const me = signedIn()
-    return unwrap(await getAllNotesFor(me.id, { sort: '-pinned,-updated' }), 'Could not load notes.')
+    return await notesOf(me.id)
 
 });
 
@@ -91,21 +91,21 @@ export const moveNote = command(z.object({ id: idSchema, position: notePositionS
 });
 
 // Adding goes through POST /api/notes/[id]/images or attachments, files don't fit through a command | stays possible with attachments turned off, to free storage
-export const removeFile = command(z.object({ id: idSchema, field: z.enum(['images', 'attachments']), name: fileNameSchema }), async ({ id, field, name }) => {
+export const removeFile = command(z.object({ id: idSchema, field: fileFieldSchema, name: fileNameSchema }), async ({ id, field, name }) => {
 
     const me = signedIn()
     return await removeNoteFile(await requireEditableNote(id, me.id), field, name)
 
 });
 
-// Its reminders go with it | a note shared with the user is only left, the owner keeps it
-export const removeNote = command(idSchema, async (id) => {
+// Their reminders go with them | notes shared with the user are only left, the owner keeps them | answers the ones gone, the browser takes those off its list
+export const removeNotes = command(removalSchema, async (ids) => {
 
     const me = signedIn()
-    unwrap(await removeFor(id, me.id), 'Could not remove the note.')
+    const gone = await removeAllFor(ids, me.id)
 
-    await Promise.all([getNotes().refresh(), getReminders().refresh(), getStacks().refresh()])
-    return true
+    await Promise.all([getReminders().refresh(), getStacks().refresh()])
+    return gone
 
 });
 

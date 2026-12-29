@@ -69,6 +69,7 @@ export const LIMITS = {
     REMINDER_EVERY: 999,                // largest step between two reminders, in the chosen unit
     REMINDER_RULES: 20,                 // only and except limits on one reminder
     VIEW_AMOUNT: 999,                   // days, weeks or months a date filter reaches back or ahead
+    NOTE_REMOVALS: 10_000,              // at once, a whole view can be selected
     NOTE_POSITION: 1e15,                // a timestamp in ms or between two of them
     UPLOAD_BYTES: 100 * MB,             // most any one file may be, matches maxSize of both file fields and BODY_SIZE_LIMIT
     STORAGE_BYTES: 100 * 1024 * GB,     // most an admin can grant one account

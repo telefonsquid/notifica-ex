@@ -37,8 +37,15 @@ export const noteContentSchema = z.object({
 // A locked body as the browser encrypted it, see #lib/notes/note_lock.svelte.ts
 export const sealedSchema = limitedText('Locked text', LIMITS.NOTE_SEALED).regex(/^v1\.[\w-]{8,32}\.[\w-]{16}\.[\w-]+$/, 'Locked text is malformed.');
 
+// The two fields that hold files
+export const fileFieldSchema = z.enum(['images', 'attachments']);
+export type FileField = z.infer<typeof fileFieldSchema>;
+
 // Name pocketbase gave an uploaded file
 export const fileNameSchema = limitedText('File name', LIMITS.FILE_NAME).regex(/^[\w.-]+$/, 'File name may only contain letters, numbers, dots, underscores and dashes.');
+
+// Deleted or left in one go
+export const removalSchema = z.array(idSchema).max(LIMITS.NOTE_REMOVALS);
 
 // Zero until the note gets dragged, it sorts by its creation time until then
 export const notePositionSchema = z.number().min(0).max(LIMITS.NOTE_POSITION);

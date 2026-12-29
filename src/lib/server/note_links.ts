@@ -5,8 +5,8 @@ import type { User } from '#lib/schemas/users.ts';
 import { dropLostReminders } from '#lib/server/note_access.ts';
 import { findOne, getOne, updateOnePartial } from '#lib/server/queries.ts';
 import { orNull, unwrap } from '#lib/server/result.ts';
+import { newSecret } from '#lib/server/secrets.ts';
 import { error } from '@sveltejs/kit';
-import { randomBytes } from 'node:crypto';
 
 // One link per note, anyone holding it reads or edits | stored plain so the owner can copy it again
 
@@ -52,8 +52,6 @@ export async function joinLink(note: Note, user: User) {
 
 // MANAGING ===================================================================================================
 
-const newToken = () => randomBytes(24).toString('base64url')
-
 // Turning it off drops everyone who joined | a renewed link stops the old one, those who joined keep the note
 export async function setLink(note: Note, mode: NoteLinkMode, renew: boolean) {
     if(note.sealed && mode) error(400, 'Locked notes cannot be shared, unlock it first.')
@@ -64,7 +62,7 @@ export async function setLink(note: Note, mode: NoteLinkMode, renew: boolean) {
         return saved
     }
 
-    const linkToken = renew || !note.linkToken ? newToken() : note.linkToken
+    const linkToken = renew || !note.linkToken ? newSecret() : note.linkToken
     return unwrap(await updateOnePartial('notes', note.id, { linkMode: mode, linkToken } as Partial<Note>), 'Could not change the link.')
 }
 

@@ -17,7 +17,7 @@
     import { NoteGrid } from '#lib/grid/note_grid.svelte.ts';
     import { NoteOpening } from '#lib/grid/note_opening.svelte.ts';
     import { canEdit } from '#lib/notes/access.ts';
-    import { removeImage } from '#lib/notes/image_actions.ts';
+    import { imageAt, removeImage } from '#lib/notes/image_actions.ts';
     import { imageUrl } from '#lib/notes/images.ts';
     import { hiddenNotes, removeNotes } from '#lib/notes/note_removal.ts';
     import { onAndroidEvent } from '#lib/android.ts';
@@ -38,7 +38,7 @@
     import { autoColorOrder } from '#lib/auto_colors.ts';
     import { groupReminders } from '#lib/reminders/reminders.ts';
     import { freshDefaults } from '#lib/notes/notes.ts';
-    import { defaultSort, emptyFilter, matchesView, noteDefaults, noteText, sortNotes, wordsOf } from '#lib/views.ts';
+    import { defaultSort, emptyFilter, hasWords, matchesView, noteDefaults, sortNotes, wordsOf } from '#lib/views.ts';
     import { linkedNote, linkedReschedule } from '#lib/links.ts';
     import RescheduleDialog from '#lib/components/RescheduleDialog.svelte'
     import { NEW_CELL } from '#lib/grid/relayout.ts';
@@ -139,8 +139,7 @@
         const matches = (note: Note) => {
             if (note.id === editing?.id) return !editing.fresh
             if (!matchesView(note, filter, context)) return false
-            const text = words.length ? noteText(note) : ''
-            return words.every((word) => text.includes(word))
+            return hasWords(note, words)
         }
         return grid.ordered(arrange(notes, stacks, { matches, sort: (list) => sortNotes(list, sort, remindersByNote), fanned: fan.current }))
     });
@@ -237,16 +236,12 @@
         return own.every((note) => selected.has(note.id)) ? selection : own
     }
 
-    // IMAGE UNDER THE MENU | a closed card's cover takes every press, so the image is found by position
+    // IMAGE UNDER THE MENU
     let pressed = $state<{ note: string, name: string } | null>(null)
 
     function pressImage(event: PointerEvent, note: Note) {
-        const cell = event.currentTarget as HTMLElement
-        const found = [...cell.querySelectorAll<HTMLElement>('[data-image]')].find((image) => {
-            const box = image.getBoundingClientRect()
-            return event.clientX >= box.left && event.clientX < box.right && event.clientY >= box.top && event.clientY < box.bottom
-        })
-        pressed = found ? { note: note.id, name: found.dataset.image! } : null
+        const name = imageAt(event.currentTarget as HTMLElement, event)
+        pressed = name ? { note: note.id, name } : null
     }
 
     function imageOf(note: Note) {

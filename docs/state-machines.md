@@ -104,7 +104,7 @@ Invariants:
 | State | Means |
 |---|---|
 | Hidden, waiting | In `hiddenNotes` and `waiting`, toast up with Undo |
-| Finishing | Out of `waiting`, requests out, still hidden |
+| Finishing | Out of `waiting`, one request for all of them out, still hidden |
 | Finished | Gone on the server, out of `hiddenNotes` |
 | Refused | Server said no, back on the page, toast says why |
 | Undone | Back on the page, the server never heard |
@@ -122,7 +122,7 @@ Invariants:
 | Hidden, waiting | Undo | Undone |
 | Hidden, waiting | toast ends or logout | Finishing |
 | Hidden, waiting | `pagehide` | Sent on leave |
-| Finishing | all answered | Finished, or Refused for those refused |
+| Finishing | answered with the ones gone | Finished, or Refused for the others |
 | Sent on leave | new page load | Notes stay hidden for that page |
 | Sent on leave | page comes back from bfcache | Notes stay hidden, toast goes |
 
@@ -135,7 +135,7 @@ Archive has no state of its own: `archiveChange()` in `#lib/notes/notes.ts` sets
 | From | Event | To | Notes |
 |---|---|---|---|
 | Nobody | owner adds them, they are a contact or already on one of the owner's notes (any active account for an admin) | Collaborator | `peopleFor()`, anyone else is dropped |
-| Collaborator | owner removes them, or `removeNote` on a note they don't own | Nobody | Their reminders go (`dropLostReminders`), history stays |
+| Collaborator | owner removes them, or `removeNotes` on a note they don't own | Nobody | Their reminders go (`dropLostReminders`), history stays |
 | Collaborator | note deleted | Nobody | Cascade |
 
 Invariant: nobody but the owner changes pin, archive, labels, order or membership, the server strips those fields.
@@ -383,7 +383,7 @@ Doubles get dropped by the seen list in `ReminderPrefs` (keyed by `slot`, shared
 | Active | admin deactivates | Inactive | `tokenKey` rotates, streams end (see [SM-3](#sm-3-stream-can-crash-the-server)) |
 | Inactive | admin reactivates | Active | Stream key stays good, the phone has to retry |
 | Active | password change | Active | `streamEpoch` moves, streams end, phone gets a new key on next open |
-| Active, Inactive | admin deletes (not themself, not the last admin) | Deleted | Leaves every shared note through `removeFor`, row deleted, streams end. Cookie and stream key answer 404 from then on |
+| Active, Inactive | admin deletes (not themself, not the last admin) | Deleted | Row deleted, PocketBase takes them off every shared note and cascades what they own, stacks left with one note go (`pruneStacks`), streams end. Cookie and stream key answer 404 from then on |
 
 Invariant: an inactive user never gets a push and never gets past `hooks.server.ts`. Their reminders move on without logging.
 

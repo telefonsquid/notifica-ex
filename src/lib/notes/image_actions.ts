@@ -5,6 +5,15 @@ import { removeFile } from '#api/notes.remote.ts';
 
 // What the menu of an image does, wherever the image shows | src is always the full size
 
+// FINDING | a closed card is covered by one big button, so an image under the pointer is found by position
+export function imageAt(card: HTMLElement, { clientX, clientY }: PointerEvent): string | null {
+    const found = [...card.querySelectorAll<HTMLElement>('[data-image]')].find((image) => {
+        const box = image.getBoundingClientRect()
+        return clientX >= box.left && clientX < box.right && clientY >= box.top && clientY < box.bottom
+    })
+    return found?.dataset.image ?? null
+}
+
 // DOWNLOAD | the Android app catches the link and hands it to the system
 export function downloadImage(src: string){
     const link = document.createElement('a')

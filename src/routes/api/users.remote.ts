@@ -4,11 +4,11 @@ import { changePasswordSchema, setPasswordSchema, startNoteLockSchema, userEditS
 import { endStreams } from '#lib/server/app_stream.ts';
 import { confirmPasswordReset, disconnectPhones, login, passwordMatches, requestPasswordReset, userOfToken } from '#lib/server/accounts.ts';
 import { peopleFor } from '#lib/server/contacts.ts';
-import { removeFor } from '#lib/server/note_access.ts';
-import { deleteOne, findOne, getAll, getOne, insertOnePartial, run, updateOnePartial } from '#lib/server/queries.ts';
+import { deleteOne, findOne, getAll, getOne, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
 import { command, query } from '#lib/server/remote_function_error_trace.ts';
 import { orNull, unwrap } from '#lib/server/result.ts';
 import { signedIn } from '#lib/server/signed_in.ts';
+import { pruneStacks } from '#lib/server/stacks.ts';
 import { hasPermission } from '#lib/user.ts';
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
@@ -112,12 +112,9 @@ export const deleteUser = command(idSchema, async (id) => {
     const admins = unwrap(await getAll('users', { filter: 'authorizationLevel = "admin" && state = "active"', fields: 'id' }), 'Could not check the admins.')
     if(user.authorizationLevel === 'admin' && admins.every((admin) => admin.id === id)) error(400, 'You cannot delete the last admin.')
 
-    // Leave notes of others first, the way a collaborator would
-    const shared = unwrap(await run((pb) => pb.collection('notes').getFullList({ filter: pb.filter('shared.id ?= {:id}', { id }), fields: 'id' })), 'Could not load the notes shared with them.')
-    for(const note of shared) unwrap(await removeFor(note.id, id), 'Could not take them off a shared note.')
-
     unwrap(await deleteOne('users', id), 'Could not delete the user.')
     endStreams(id)
+    await pruneStacks().catch(() => {})     // Their shared notes sat in stacks of others
 
     await getUsers().refresh()
     await getPeople().refresh()

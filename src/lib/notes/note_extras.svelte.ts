@@ -6,7 +6,7 @@ import { kept } from '#lib/notes/note_list.ts';
 import { notify } from '#lib/notifications.svelte.ts';
 import { safeAction } from '#lib/safe_action.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
-import type { FileInfo, Note, NoteLinkMode } from '#lib/schemas/notes.ts';
+import type { FileField, FileInfo, Note, NoteLinkMode } from '#lib/schemas/notes.ts';
 import type { FileLimits } from '#lib/schemas/users.ts';
 import { untrack } from 'svelte';
 import { dropLinked, setNoteLink } from '#api/links.remote.ts';
@@ -127,7 +127,7 @@ export class NoteExtras {
         )
     }
 
-    drop = async (field: 'images' | 'attachments', name: string) => {
+    drop = async (field: FileField, name: string) => {
         const { id } = this.#session
         if(!id) return
         this[field] = this[field].filter((file) => file !== name)

@@ -9,8 +9,8 @@ type Parts = {
     hidden: Set<string>                                                             // What the page leaves out meanwhile
     toast: (notes: RemovedNote[], me: string, undo: () => void, end: () => void) => number
     dismiss: (toast: number) => void
-    remove: (note: RemovedNote) => Promise<unknown>                                 // Empty when the server refused, the note comes back
-    drop: (notes: RemovedNote[]) => void                                            // Out of the page's list
+    remove: (ids: string[]) => Promise<string[]>                                    // Answers the ones gone, whatever the server refused comes back
+    drop: (ids: string[]) => void                                                   // Out of the page's list
     send: (notes: RemovedNote[]) => void                                            // The one request that outlives a closing page
 }
 
@@ -26,8 +26,8 @@ export function removalQueue({ hidden, toast, dismiss, remove, drop, send }: Par
         if(!waiting.delete(removal)) return
         const { notes } = removal
 
-        const results = await Promise.all(notes.map((note) => remove(note)))
-        drop(notes.filter((_, index) => results[index]))
+        const gone = await remove(notes.map((note) => note.id))
+        drop(gone)
         show(notes)
     }
 
@@ -63,7 +63,7 @@ export function removalQueue({ hidden, toast, dismiss, remove, drop, send }: Par
         back(){
             for(const removal of sent){
                 dismiss(removal.toast)
-                drop(removal.notes)
+                drop(removal.notes.map((note) => note.id))
                 show(removal.notes)
             }
             sent = []

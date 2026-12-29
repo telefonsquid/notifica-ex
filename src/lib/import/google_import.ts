@@ -1,7 +1,7 @@
 import { clockOf, dayAt, occurrenceAfter, sameClockOn } from '#lib/reminders/reminders.ts';
 import { IMAGE_TYPES, LIMITS } from '#lib/schema_limits.ts';
 import type { ImportedNote } from '#lib/schemas/imports.ts';
-import type { NoteColor } from '#lib/schemas/notes.ts';
+import type { FileField, NoteColor } from '#lib/schemas/notes.ts';
 import type { ReminderRule, Weekday } from '#lib/schemas/reminders.ts';
 import { readZip, type ZipEntry } from '#lib/import/zip.ts';
 import { isTimezone } from '#lib/timestamps.ts';
@@ -12,7 +12,7 @@ import { isTimezone } from '#lib/timestamps.ts';
     so the files are told apart by what is inside them.
 */
 
-export type ImportFile = { name: string, field: 'images' | 'attachments', read: () => Promise<File> }
+export type ImportFile = { name: string, field: FileField, read: () => Promise<File> }
 
 export type Takeout = {
     notes: ImportedNote[]

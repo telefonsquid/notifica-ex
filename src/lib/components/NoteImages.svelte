@@ -1,5 +1,6 @@
 <script lang="ts">
     import ImageMenu from '#lib/components/ImageMenu.svelte';
+    import { imageAt } from '#lib/notes/image_actions.ts';
     import { imageUrl } from '#lib/notes/images.ts';
     import { rise, unfold } from '#lib/motion.ts';
     import { showImages } from '#lib/singletons/image_viewer.svelte.ts';
@@ -58,12 +59,7 @@
         const card = gallery.parentElement
         if(editable || !card) return
 
-        const move = (event: PointerEvent) => {
-            hovered = cells.findIndex((cell) => {
-                const rect = cell?.getBoundingClientRect()
-                return rect && event.clientX >= rect.left && event.clientX < rect.right && event.clientY >= rect.top && event.clientY < rect.bottom
-            })
-        }
+        const move = (event: PointerEvent) => hovered = images.indexOf(imageAt(card, event) ?? '')
         const leave = () => hovered = -1
 
         card.addEventListener('pointermove', move)

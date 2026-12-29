@@ -1,10 +1,10 @@
-import { removalQueue, type RemovedNote } from '#lib/notes/removals.ts';
+import { removalQueue } from '#lib/notes/removals.ts';
 import { describe, expect, test } from 'bun:test';
 
 const NOTE = { id: 'a', owner: 'me' }
 
-// A queue with its outside world written down, the answer decides how the server responds
-function setup(answer: unknown = true) {
+// A queue with its outside world written down, the server lets go of every note but the refused ones
+function setup(refused: string[] = []) {
     const hidden = new Set<string>()
     const toasts = new Map<number, { undo: () => void, end: () => void }>()
     const removed: string[] = []
@@ -20,11 +20,11 @@ function setup(answer: unknown = true) {
         dismiss(toast) {
             toasts.get(toast)?.end()
         },
-        async remove(note: RemovedNote) {
-            removed.push(note.id)
-            return answer
+        async remove(ids) {
+            removed.push(...ids)
+            return ids.filter((id) => !refused.includes(id))
         },
-        drop: (notes) => dropped.push(...notes.map((note) => note.id)),
+        drop: (ids) => dropped.push(...ids),
         send: (notes) => sent.push(...notes.map((note) => note.id)),
     })
     return { queue, hidden, toasts, removed, dropped, sent }
@@ -56,14 +56,14 @@ describe('a note on its way out', () => {
         expect(dropped).toEqual([])
     })
 
-    test('one the server refused comes back into view', async () => {
-        const { queue, hidden, toasts, dropped } = setup(null)
-        queue.add([NOTE], 'me')
+    test('one the server refused comes back into view, the others go', async () => {
+        const { queue, hidden, toasts, dropped } = setup(['a'])
+        queue.add([NOTE, { id: 'b', owner: 'me' }], 'me')
 
         toasts.get(1)!.end()
         await Bun.sleep(0)
-        expect(dropped).toEqual([])
-        expect(hidden.has('a')).toBe(false)
+        expect(dropped).toEqual(['b'])
+        expect(hidden.size).toBe(0)
     })
 
     test('finishing all of them sends each once', async () => {

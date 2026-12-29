@@ -1,5 +1,5 @@
 import type { Note } from '#lib/schemas/notes.ts';
-import type { Stack } from '#lib/schemas/stacks.ts';
+import { isStack, type Stack } from '#lib/schemas/stacks.ts';
 
 /*
     What the grid shows once stacks fold notes together. A stack takes one cell where its best placed
@@ -35,7 +35,7 @@ export function indexStacks(notes: Note[], all: Stack[]): StackIndex {
     // A note in two stacks stays in the first
     for(const stack of all){
         const found = stack.notes.flatMap((id) => byId.get(id) ?? []).filter((note) => !index.of.has(note.id))
-        if(found.length < 2) continue
+        if(!isStack(found)) continue
         index.stacks.push(stack)
         index.members.set(stack.id, found)
         for(const note of found) index.of.set(note.id, stack)
@@ -117,5 +117,5 @@ export function planStacks(notes: Note[], index: StackIndex): StackPlan {
 
     // One stack with nothing to add is already stacked
     const whole = among.length === 1 && !loose.length
-    return { among, loose, into: among[0] ?? null, others, stackable: notes.length > 1 && !whole }
+    return { among, loose, into: among[0] ?? null, others, stackable: isStack(notes) && !whole }
 }

@@ -4,8 +4,8 @@ import type { User } from '#lib/schemas/users.ts';
 import { limitsFor } from '#lib/server/limits.ts';
 import { deleteOne, findOne, getAllOwned, getOne, getOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
 import { orNull, unwrap } from '#lib/server/result.ts';
+import { hashOf, newSecret } from '#lib/server/secrets.ts';
 import { error } from '@sveltejs/kit';
-import { createHash, randomBytes } from 'node:crypto';
 
 /*
     Keys that let a program act as one person, i.e. an AI through the MCP server. Only a hash
@@ -15,11 +15,6 @@ import { createHash, randomBytes } from 'node:crypto';
 const KEY_START = 'nex_'
 const PREFIX_LENGTH = KEY_START.length + 6
 const SUMMARY_FIELDS = 'id,name,prefix,scope,expires,lastUsed,created'
-
-// Keys carry 256 random bits, a plain hash is enough to keep them safe at rest
-function hashOf(key: string) {
-    return createHash('sha256').update(key).digest('hex')
-}
 
 
 
@@ -32,7 +27,7 @@ export async function createKey(owner: User, input: { name: string, scope: ApiKe
     if(!(await limitsFor(owner)).aiAccess) error(403, 'API keys are turned off for this account.')
     if((await listKeys(owner.id)).length >= LIMITS.API_KEYS) error(400, `An account holds at most ${LIMITS.API_KEYS} keys.`)
 
-    const key = KEY_START + randomBytes(32).toString('base64url')
+    const key = KEY_START + newSecret(32)
     const expires = input.days ? new Date(Date.now() + input.days * 24 * 60 * 60 * 1000).toISOString() : ''
     const stored = unwrap(await insertOnePartial('api_keys', { owner: owner.id, name: input.name, scope: input.scope, expires, prefix: key.slice(0, PREFIX_LENGTH), hash: hashOf(key) }), 'Could not create the key.')
 

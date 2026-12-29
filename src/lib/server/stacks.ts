@@ -1,5 +1,5 @@
 import { LIMITS } from '#lib/schema_limits.ts';
-import type { Stack } from '#lib/schemas/stacks.ts';
+import { isStack, STACK_LEAST, type Stack } from '#lib/schemas/stacks.ts';
 import { deleteOne, getAll, getAllOwned, run, updateOnePartial } from '#lib/server/queries.ts';
 import { unwrap } from '#lib/server/result.ts';
 
@@ -13,17 +13,20 @@ async function stacksHolding(note: string) {
     return run((pb) => pb.collection('stacks').getFullList<Stack>({ filter: pb.filter('notes.id ?= {:note}', { note }) }))
 }
 
-// A stack left with fewer than two notes falls apart | true if it survived
+// The browser keeps a note listed twice in the older stack
+export async function stacksOf(owner: string) {
+    return unwrap(await getAllOwned('stacks', owner, { sort: 'created' }), 'Could not load stacks.')
+}
+
+// A stack left with too few notes falls apart
 export async function keepOnly(stack: Stack, notes: string[]) {
-    const survives = notes.length >= 2
-    if(survives) unwrap(await updateOnePartial('stacks', stack.id, { notes }), 'Could not change the stack.')
+    if(isStack(notes)) unwrap(await updateOnePartial('stacks', stack.id, { notes }), 'Could not change the stack.')
     else unwrap(await deleteOne('stacks', stack.id), 'Could not unstack the notes.')
-    return survives
 }
 
 // Stacks of anyone that a deleted note left with fewer than two | pocketbase already took the note off them
 export async function pruneStacks() {
-    const dead = unwrap(await getAll('stacks', { filter: 'notes:length < 2', fields: 'id' }), 'Could not load stacks.')
+    const dead = unwrap(await getAll('stacks', { filter: `notes:length < ${STACK_LEAST}`, fields: 'id' }), 'Could not load stacks.')
     for(const stack of dead) unwrap(await deleteOne('stacks', stack.id), 'Could not unstack the notes.')
 }
 
@@ -36,7 +39,7 @@ export async function dropFromStacks(user: string, note: string) {
 // A copy joins the original's stack right behind it, a full stack leaves it loose
 export async function placeBeside(user: string, original: string, copy: string) {
 
-    const stacks = unwrap(await getAllOwned('stacks', user), 'Could not load stacks.')
+    const stacks = await stacksOf(user)
     const stack = stacks.find((one) => one.notes.includes(original))
     if(!stack || stack.notes.length >= LIMITS.STACK_NOTES) return
 

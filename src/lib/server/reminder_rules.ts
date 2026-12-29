@@ -1,7 +1,7 @@
 import { firstOccurrence, normalizeRule } from '#lib/reminders/reminders.ts';
 import type { Reminder, ReminderRule } from '#lib/schemas/reminders.ts';
 import { requireNote } from '#lib/server/note_access.ts';
-import { deleteOne, getOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
+import { deleteOne, getAllOwned, getOwned, insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
 import { unwrap } from '#lib/server/result.ts';
 import { error } from '@sveltejs/kit';
 
@@ -22,6 +22,10 @@ export function ruleFields(sent: ReminderRule) {
 // ONE PERSON'S REMINDERS =====================================================================================
 export async function requireReminder(id: string, owner: string): Promise<Reminder> {
     return unwrap(await getOwned('reminders', id, owner), 'Reminder not found.')
+}
+
+export async function remindersOf(owner: string) {
+    return unwrap(await getAllOwned('reminders', owner, { sort: 'next' }), 'Could not load reminders.')
 }
 
 // A note holds as many as wanted
