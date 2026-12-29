@@ -1,7 +1,7 @@
 <script lang="ts">
     import { now } from '#lib/clock.svelte.ts';
     import DoneButton from '#lib/components/DoneButton.svelte';
-    import { cssEasing, duration, easing, emerge, rise, stagger, unfold } from '#lib/motion.ts';
+    import { cssEasing, duration, easing, rise, stagger, unfold } from '#lib/motion.ts';
     import { dayKey, formatDay, formatTime } from '#lib/time_format.ts';
     import { safeAction } from '#lib/safe_action.ts';
     import { onCollectionChange } from '#lib/realtime.ts';
@@ -9,10 +9,10 @@
     import { LIMITS } from '#lib/schema_limits.ts';
     import { history, HISTORY_PAGE } from '#lib/singletons/reminder_history.svelte.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
+    import CenteredDialog from '#lib/ui/CenteredDialog.svelte';
     import { Bell, Check, CheckCheck, MessageSquarePlus, MessageSquareText, Undo2, X } from '@lucide/svelte';
     import { Dialog } from 'bits-ui';
     import type { TransitionConfig } from 'svelte/transition';
-    import { fade } from 'svelte/transition';
     import { checkOffHistory, getHistory, setOccurrenceComment, setOccurrenceDone } from '#api/reminders.remote.ts';
 
     let args = $derived({ note: history.note.id, limit: history.limit })
@@ -46,13 +46,26 @@
 
 
 
+    // The server can't refresh the list itself, it doesn't know how far it is shown
+    async function settle(change: Promise<unknown>){
+        await safeAction(change)
+        await safeAction(getHistory(args).refresh())
+    }
+
+    function close(){
+        history.open = false
+        editing = null
+        fresh = []
+    }
+
+
+
     // CHECKING ============================================================
     async function toggle(occurrence: Occurrence){
         const done = !doneOf(occurrence)
         mark(occurrence.id, done)
 
-        await safeAction(setOccurrenceDone({ id: occurrence.id, done }))
-        await getHistory(args).refresh() // The server can't refresh it, it doesn't know how far the list is shown
+        await settle(setOccurrenceDone({ id: occurrence.id, done }))
         delete checks[occurrence.id]
     }
 
@@ -61,8 +74,7 @@
         const open = items.filter((occurrence) => occurrence.task && !doneOf(occurrence))
         open.forEach((occurrence, index) => mark(occurrence.id, true, stagger(index, 45, 12)))
 
-        await safeAction(checkOffHistory({ note: history.note.id }))
-        await getHistory(args).refresh()
+        await settle(checkOffHistory({ note: history.note.id }))
         open.forEach((occurrence) => delete checks[occurrence.id])
     }
 
@@ -97,21 +109,21 @@
         if(comment === commentOf(occurrence)) return
         comments[occurrence.id] = comment
 
-        await safeAction(setOccurrenceComment({ id: occurrence.id, comment }))
-        await getHistory(args).refresh()
+        await settle(setOccurrenceComment({ id: occurrence.id, comment }))
         delete comments[occurrence.id]
     }
 
 
 
     // HELPERS ============================================================
-    // Runs of rows on the same calendar day, in the order they come
+    // Rows by calendar day | reminders in different timezones take turns around midnight, so a day can come back
     function byDay(items: Occurrence[]){
         const days: { key: string, label: string, items: Occurrence[] }[] = []
         for(const occurrence of items){
             const key = dayKey(occurrence.at, occurrence.timezone)
-            if(days.at(-1)?.key !== key) days.push({ key, label: formatDay(occurrence.at, occurrence.timezone, now()), items: [] })
-            days.at(-1)?.items.push(occurrence)
+            const day = days.find((one) => one.key === key)
+            if(day) day.items.push(occurrence)
+            else days.push({ key, label: formatDay(occurrence.at, occurrence.timezone, now()), items: [occurrence] })
         }
         return days
     }
@@ -161,140 +173,123 @@
     }
 </script>
 
-<Dialog.Root bind:open={history.open} onOpenChange={() => { editing = null; fresh = [] }}>
-    <Dialog.Portal>
-        <Dialog.Overlay forceMount>
-            {#snippet child({ props, open })}
-                {#if open}
-                    <div {...props} class="scrim fixed inset-0 z-[72]" transition:fade={{ duration: duration('base'), easing: easing('out') }}></div>
-                {/if}
-            {/snippet}
-        </Dialog.Overlay>
-        <Dialog.Content
-            forceMount
-            onOpenAutoFocus={(event) => event.preventDefault()}
-            onCloseAutoFocus={(event) => { event.preventDefault(); history.anchor?.focus({ preventScroll: true }) }}
-            onEscapeKeydown={(event) => { if(editing){ event.preventDefault(); editing = null } }}
-        >
-            {#snippet child({ props, open: shown })}
-                {#if shown}
-                    <div {...props} class="fixed inset-0 z-[73] grid place-items-center p-gutter outline-none" onclick={(event) => { if(event.target === event.currentTarget) history.open = false }}>
-                        <!-- SHEET | dressed like the note it belongs to -->
-                        <div class="note-surface flex max-h-[min(36rem,100%)] w-full max-w-sm flex-col overflow-hidden rounded-card border border-line-strong text-ink shadow-2xl" data-note={history.note.color || undefined} in:emerge={{ anchor: history.anchor }} out:emerge={{ anchor: history.anchor, leaving: true }}>
-                            <!-- HEADER -->
-                            <div class="flex items-start gap-2 p-card pb-3">
-                                <div class="grid min-w-0 flex-1 gap-0.5">
-                                    <Dialog.Title class={['type-title truncate text-lg leading-snug', !history.note.title && 'text-ink-faint']}>{history.note.title || 'Untitled'}</Dialog.Title>
-                                    <Dialog.Description class="type-meta text-ink-faint">History</Dialog.Description>
-                                </div>
-                                <Dialog.Close class="icon-button -mt-1 -mr-2" aria-label="Close"><X class="size-4" /></Dialog.Close>
-                            </div>
+<!-- Dressed like the note it belongs to -->
+<CenteredDialog
+    open={history.open}
+    onclose={close}
+    onescape={(event) => { if(editing){ event.preventDefault(); editing = null } }}
+    anchor={history.anchor}
+    class="note-surface flex max-h-[min(36rem,100%)] max-w-sm flex-col overflow-hidden"
+    data-note={history.note.color || undefined}
+>
+    <!-- HEADER -->
+    <div class="flex items-start gap-2 p-card pb-3">
+        <div class="grid min-w-0 flex-1 gap-0.5">
+            <Dialog.Title class={['type-title truncate text-lg leading-snug', !history.note.title && 'text-ink-faint']}>{history.note.title || 'Untitled'}</Dialog.Title>
+            <Dialog.Description class="type-meta text-ink-faint">History</Dialog.Description>
+        </div>
+        <Dialog.Close class="icon-button -mt-1 -mr-2" aria-label="Close"><X class="size-4" /></Dialog.Close>
+    </div>
 
-                            <!-- LIST | newest on top, one line per time it went off -->
-                            <div bind:this={list} class="band min-h-0 flex-1 overflow-y-auto pb-2">
-                                <svelte:boundary>
-                                    {@const page = await getHistory(args)}
-                                    {@const open = openCount(page)}
+    <!-- LIST | newest on top, one line per time it went off -->
+    <div bind:this={list} class="band min-h-0 flex-1 overflow-y-auto pb-2">
+        <svelte:boundary>
+            {@const page = await getHistory(args)}
+            {@const open = openCount(page)}
 
-                                    <!-- CHECK ALL | sits in the column of the Done buttons below -->
-                                    {#if open > 1}
-                                        <div class="flex h-11 items-center gap-3 px-card" in:unfold out:unfold>
-                                            <span class="type-meta flex-1 text-accent">{open} open</span>
-                                            <DoneButton icon={CheckCheck} label="Check all" onclick={() => checkAll(page.items)} />
+            <!-- CHECK ALL | sits in the column of the Done buttons below -->
+            {#if open > 1}
+                <div class="flex h-11 items-center gap-3 px-card" in:unfold out:unfold>
+                    <span class="type-meta flex-1 text-accent">{open} open</span>
+                    <DoneButton icon={CheckCheck} label="Check all" onclick={() => checkAll(page.items)} />
+                </div>
+            {/if}
+
+            {#if !page.items.length}
+                <p class="px-card py-8 text-center text-sm text-ink-faint" in:enter>Nothing went off yet</p>
+            {:else}
+                {#each byDay(page.items) as day (day.key)}
+                    <section>
+                        <h3 class="type-meta px-card pt-3 pb-1 text-ink-faint">{day.label}</h3>
+                        <ol>
+                            {#each day.items as occurrence (occurrence.id)}
+                                {@const index = page.items.indexOf(occurrence)}
+                                {@const done = doneOf(occurrence)}
+                                {@const comment = commentOf(occurrence)}
+                                <li class={['row relative', occurrence.task && !done ? 'text-ink' : 'text-ink-muted']} data-id={occurrence.id} in:enter={{ index }}>
+                                    <span class="wash pointer-events-none absolute inset-0" aria-hidden="true"></span>
+
+                                    <div class="relative flex h-9 items-center gap-3 px-card">
+                                        <time class="time flex-1 text-sm" datetime={occurrence.at}>{formatTime(occurrence.at, occurrence.timezone)}</time>
+
+                                        <!-- One cell, so the pill and the checked time swap places without the row moving -->
+                                        <div class="grid items-center justify-items-end">
+                                            {#if !occurrence.task}
+                                                <Bell class="size-3.5 text-ink-faint" aria-label="Sent without a Done button" />
+                                            {:else if done}
+                                                <div class="slot -mr-2 flex items-center" in:trail out:trail={{ leaving: true }}>
+                                                    <span class="type-meta mr-1 flex items-center gap-1 text-ink-faint" aria-label={`Checked ${checkedAt(occurrence)}`}>
+                                                        <Check class={['size-3 text-accent', fresh.includes(occurrence.id) && 'draw']} />{checkedAt(occurrence)}
+                                                    </span>
+                                                    <button class={['icon-button p-1.5', comment && 'text-ink-muted']} aria-label={comment ? 'Edit comment' : 'Add comment'} onclick={() => edit(occurrence)} {@attach tip(comment ? 'Edit comment' : 'Comment')}>
+                                                        {#if comment}<MessageSquareText class="size-3.5" />{:else}<MessageSquarePlus class="size-3.5" />{/if}
+                                                    </button>
+                                                    <button class="icon-button p-1.5" aria-label="Undo" onclick={() => toggle(occurrence)} {@attach tip('Undo')}>
+                                                        <Undo2 class="size-3.5" />
+                                                    </button>
+                                                </div>
+                                            {:else}
+                                                <div class="slot" in:pill out:pill={{ leaving: true }}>
+                                                    <DoneButton onclick={() => toggle(occurrence)} />
+                                                </div>
+                                            {/if}
+                                        </div>
+                                    </div>
+
+                                    <!-- COMMENT | written only on request, a click on it edits again -->
+                                    {#if editing === occurrence.id}
+                                        <div class="relative px-card pb-2.5" in:unfold out:unfold>
+                                            <form
+                                                class="comment-field"
+                                                onsubmit={(event) => { event.preventDefault(); save(occurrence) }}
+                                                onfocusout={(event) => { if(!event.currentTarget.contains(event.relatedTarget as Node | null)) save(occurrence) }}
+                                            >
+                                                <input
+                                                    bind:value={draft}
+                                                    maxlength={LIMITS.OCCURRENCE_COMMENT}
+                                                    placeholder="Add a comment"
+                                                    aria-label="Comment"
+                                                    {@attach focus}
+                                                />
+                                                <button type="submit" class="ok" aria-label="Save comment"><Check class="size-3.5" strokeWidth={2.5} /></button>
+                                            </form>
+                                        </div>
+                                    {:else if comment}
+                                        <div class="relative px-card pb-2.5" in:unfold out:unfold>
+                                            <button class="comment" onclick={() => edit(occurrence)}>{comment}</button>
                                         </div>
                                     {/if}
-
-                                    {#if !page.items.length}
-                                        <p class="px-card py-8 text-center text-sm text-ink-faint" in:enter>Nothing went off yet</p>
-                                    {:else}
-                                        {#each byDay(page.items) as day (day.key)}
-                                            <section>
-                                                <h3 class="type-meta px-card pt-3 pb-1 text-ink-faint">{day.label}</h3>
-                                                <ol>
-                                                    {#each day.items as occurrence (occurrence.id)}
-                                                        {@const index = page.items.indexOf(occurrence)}
-                                                        {@const done = doneOf(occurrence)}
-                                                        {@const comment = commentOf(occurrence)}
-                                                        <li class={['row relative', occurrence.task && !done ? 'text-ink' : 'text-ink-muted']} data-id={occurrence.id} in:enter={{ index }}>
-                                                            <span class="wash pointer-events-none absolute inset-0" aria-hidden="true"></span>
-
-                                                            <div class="relative flex h-9 items-center gap-3 px-card">
-                                                                <time class="time flex-1 text-sm" datetime={occurrence.at}>{formatTime(occurrence.at, occurrence.timezone)}</time>
-
-                                                                <!-- One cell, so the pill and the checked time swap places without the row moving -->
-                                                                <div class="grid items-center justify-items-end">
-                                                                    {#if !occurrence.task}
-                                                                        <Bell class="size-3.5 text-ink-faint" aria-label="Sent without a Done button" />
-                                                                    {:else if done}
-                                                                        <div class="slot -mr-2 flex items-center" in:trail out:trail={{ leaving: true }}>
-                                                                            <span class="type-meta mr-1 flex items-center gap-1 text-ink-faint" aria-label={`Checked ${checkedAt(occurrence)}`}>
-                                                                                <Check class={['size-3 text-accent', fresh.includes(occurrence.id) && 'draw']} />{checkedAt(occurrence)}
-                                                                            </span>
-                                                                            <button class={['icon-button p-1.5', comment && 'text-ink-muted']} aria-label={comment ? 'Edit comment' : 'Add comment'} onclick={() => edit(occurrence)} {@attach tip(comment ? 'Edit comment' : 'Comment')}>
-                                                                                {#if comment}<MessageSquareText class="size-3.5" />{:else}<MessageSquarePlus class="size-3.5" />{/if}
-                                                                            </button>
-                                                                            <button class="icon-button p-1.5" aria-label="Undo" onclick={() => toggle(occurrence)} {@attach tip('Undo')}>
-                                                                                <Undo2 class="size-3.5" />
-                                                                            </button>
-                                                                        </div>
-                                                                    {:else}
-                                                                        <div class="slot" in:pill out:pill={{ leaving: true }}>
-                                                                            <DoneButton onclick={() => toggle(occurrence)} />
-                                                                        </div>
-                                                                    {/if}
-                                                                </div>
-                                                            </div>
-
-                                                            <!-- COMMENT | written only on request, a click on it edits again -->
-                                                            {#if editing === occurrence.id}
-                                                                <div class="relative px-card pb-2.5" in:unfold out:unfold>
-                                                                    <form
-                                                                        class="comment-field"
-                                                                        onsubmit={(event) => { event.preventDefault(); save(occurrence) }}
-                                                                        onfocusout={(event) => { if(!event.currentTarget.contains(event.relatedTarget as Node | null)) save(occurrence) }}
-                                                                    >
-                                                                        <input
-                                                                            bind:value={draft}
-                                                                            maxlength={LIMITS.OCCURRENCE_COMMENT}
-                                                                            placeholder="Add a comment"
-                                                                            aria-label="Comment"
-                                                                            {@attach focus}
-                                                                        />
-                                                                        <button type="submit" class="ok" aria-label="Save comment"><Check class="size-3.5" strokeWidth={2.5} /></button>
-                                                                    </form>
-                                                                </div>
-                                                            {:else if comment}
-                                                                <div class="relative px-card pb-2.5" in:unfold out:unfold>
-                                                                    <button class="comment" onclick={() => edit(occurrence)}>{comment}</button>
-                                                                </div>
-                                                            {/if}
-                                                        </li>
-                                                    {/each}
-                                                </ol>
-                                            </section>
-                                        {/each}
-                                        {#if page.items.length < page.total}
-                                            <div class="flex justify-center pt-2">
-                                                <button class="type-meta motion-interactive rounded-full px-3 py-1.5 text-ink-faint hover:bg-line hover:text-ink" onclick={() => history.limit += HISTORY_PAGE}>Show older</button>
-                                            </div>
-                                        {/if}
-                                    {/if}
-
-                                    {#snippet pending()}
-                                        <p class="p-card py-8 text-center text-sm text-ink-faint">Loading…</p>
-                                    {/snippet}
-                                    {#snippet failed()}
-                                        <p class="p-card py-8 text-center text-sm text-ink-faint">Could not load the history</p>
-                                    {/snippet}
-                                </svelte:boundary>
-                            </div>
-                        </div>
+                                </li>
+                            {/each}
+                        </ol>
+                    </section>
+                {/each}
+                {#if page.items.length < page.total}
+                    <div class="flex justify-center pt-2">
+                        <button class="type-meta motion-interactive rounded-full px-3 py-1.5 text-ink-faint hover:bg-line hover:text-ink" onclick={() => history.limit += HISTORY_PAGE}>Show older</button>
                     </div>
                 {/if}
+            {/if}
+
+            {#snippet pending()}
+                <p class="p-card py-8 text-center text-sm text-ink-faint">Loading…</p>
             {/snippet}
-        </Dialog.Content>
-    </Dialog.Portal>
-</Dialog.Root>
+            {#snippet failed()}
+                <p class="p-card py-8 text-center text-sm text-ink-faint">Could not load the history</p>
+            {/snippet}
+        </svelte:boundary>
+    </div>
+</CenteredDialog>
 
 <style>
     /* The same darker strip the reminders sit on in the card */
@@ -387,7 +382,7 @@
 
     /* The tick of a fresh check draws itself once the pill is gone */
     @media (prefers-reduced-motion: no-preference) {
-        .draw :global(path) {
+        .slot :global(.draw path) {
             stroke-dasharray: 24;
             stroke-dashoffset: 24;
             animation: draw var(--duration-slow) var(--ease-out) var(--duration-base) forwards;

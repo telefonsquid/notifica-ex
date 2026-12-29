@@ -1,8 +1,9 @@
 <script lang="ts">
-    import { duration, easing, emerge, rise, unfold } from '#lib/motion.ts';
+    import { duration, rise, unfold } from '#lib/motion.ts';
     import { localWeekday } from '#lib/reminders/reminders.ts';
     import type { ReminderLimit } from '#lib/schemas/reminders.ts';
     import Button from '#lib/ui/Button.svelte';
+    import CenteredDialog from '#lib/ui/CenteredDialog.svelte';
     import Glider, { type GliderOption } from '#lib/ui/Glider.svelte';
     import DayPicker from '#lib/components/DayPicker.svelte';
     import { CalendarDays, CalendarRange, Clock, Plus, SlidersHorizontal, X } from '@lucide/svelte';
@@ -54,100 +55,81 @@
     }
 </script>
 
-<Dialog.Root bind:open>
-    <Dialog.Portal>
-        <Dialog.Overlay forceMount>
-            {#snippet child({ props, open })}
-                {#if open}
-                    <div {...props} class="scrim fixed inset-0 z-[72]" transition:fade={{ duration: duration('base'), easing: easing('out') }}></div>
-                {/if}
-            {/snippet}
-        </Dialog.Overlay>
-        <Dialog.Content forceMount onOpenAutoFocus={(event) => event.preventDefault()} onCloseAutoFocus={(event) => { event.preventDefault(); anchor?.focus({ preventScroll: true }) }}>
-            {#snippet child({ props, open: shown })}
-                {#if shown}
-                    <div {...props} class="fixed inset-0 z-[73] grid place-items-center p-gutter outline-none" onclick={(event) => { if(event.target === event.currentTarget) open = false }}>
-                        <div class="panel flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-card border border-line-strong bg-raised text-ink shadow-2xl" in:emerge={{ anchor }} out:emerge={{ anchor, leaving: true }}>
-                            <!-- HEADER | the line updates while rules change -->
-                            <div class="flex items-start gap-3 p-card pb-4">
-                                <span class="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent"><SlidersHorizontal class="size-4" /></span>
-                                <div class="grid min-w-0 flex-1 gap-0.5 pt-0.5">
-                                    <Dialog.Title class="type-title text-lg">Advanced</Dialog.Title>
-                                    <Dialog.Description class="type-meta truncate">{summary}</Dialog.Description>
-                                </div>
-                                <Dialog.Close class="icon-button -mt-1 -mr-2" aria-label="Close"><X class="size-4" /></Dialog.Close>
-                            </div>
+<CenteredDialog {open} onclose={() => (open = false)} {anchor} class="flex max-h-full max-w-md flex-col overflow-hidden bg-raised">
+    <!-- HEADER | the line updates while rules change -->
+    <div class="flex items-start gap-3 p-card pb-4">
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent"><SlidersHorizontal class="size-4" /></span>
+        <div class="grid min-w-0 flex-1 gap-0.5 pt-0.5">
+            <Dialog.Title class="type-title text-lg">Advanced</Dialog.Title>
+            <Dialog.Description class="type-meta truncate">{summary}</Dialog.Description>
+        </div>
+        <Dialog.Close class="icon-button -mt-1 -mr-2" aria-label="Close"><X class="size-4" /></Dialog.Close>
+    </div>
 
-                            <div class="flex min-h-0 flex-col gap-5 overflow-y-auto px-card pb-2">
-                                <div class="grid gap-5" in:follow={{ index: 0 }}>
-                                    {@render schedule()}
-                                </div>
+    <div class="flex min-h-0 flex-col gap-5 overflow-y-auto px-card pb-2">
+        <div class="grid gap-5" in:follow={{ index: 0 }}>
+            {@render schedule()}
+        </div>
 
-                                {#if recurring}
-                                    <!-- Folding and the stagger need separate elements -->
-                                    <div class="grid" transition:unfold>
-                                        <div class="grid gap-5" in:follow={{ index: 1 }}>
-                                            <!-- END -->
-                                            <section class="grid gap-2">
-                                                <h3 class="type-meta">End on</h3>
-                                                <div class="flex items-center gap-1.5">
-                                                    <input type="date" bind:value={until} min={start.slice(0, 10)} aria-label="Last day" class={['field min-w-0 flex-1', !until && 'text-ink-faint']} />
-                                                    {#if until}
-                                                        <button type="button" class="icon-button" aria-label="Clear end" onclick={() => until = ''} transition:unfold={{ axis: 'x' }}><X class="size-3.5" /></button>
-                                                    {/if}
-                                                </div>
-                                            </section>
-
-                                            <!-- RULES | only and except, the empty state says what they do -->
-                                            <section class="grid gap-2">
-                                                <h3 class="type-meta">Rules</h3>
-                                                {#if !limits.length}
-                                                    <p class="empty text-sm text-ink-faint" transition:unfold>Ring only at certain times, days or dates, or never at them.</p>
-                                                {/if}
-                                                {#each limits as limit, index (limit)}
-                                                    <div class="rule grid grid-cols-[minmax(0,1fr)_auto] gap-x-1 gap-y-2.5 rounded-control border border-line p-2.5" transition:unfold>
-                                                        <div class="flex flex-wrap items-center gap-2">
-                                                            <Glider name="Only or except" options={MODES} value={limit.mode} onpick={(mode) => limit.mode = mode} class="w-32" />
-                                                            <Glider name="Limit by" options={KINDS} value={limit.kind} onpick={(kind) => switchKind(index, kind)} class="min-w-48 flex-1" />
-                                                        </div>
-                                                        <button type="button" class="icon-button -my-0.5 -mr-1 self-start" aria-label="Remove rule" onclick={() => limits.splice(index, 1)}><X class="size-3.5" /></button>
-
-                                                        {#key limit.kind}
-                                                            <div class="col-span-2 flex items-center gap-1.5" in:rise={{ y: 4, duration: 'base' }}>
-                                                                {#if limit.kind === 'times'}
-                                                                    <input type="time" bind:value={limit.from} aria-label="From" required class="field min-w-0 flex-1" />
-                                                                    <span class="type-meta">to</span>
-                                                                    <input type="time" bind:value={limit.to} aria-label="To" required class="field min-w-0 flex-1" />
-                                                                {:else if limit.kind === 'days'}
-                                                                    <DayPicker bind:value={limit.days} />
-                                                                {:else}
-                                                                    <input type="date" bind:value={limit.from} aria-label="From" required class="field min-w-0 flex-1" />
-                                                                    <span class="type-meta">to</span>
-                                                                    <input type="date" bind:value={limit.to} aria-label="To" required class="field min-w-0 flex-1" />
-                                                                {/if}
-                                                            </div>
-                                                        {/key}
-                                                    </div>
-                                                {/each}
-                                            </section>
-                                        </div>
-                                    </div>
-                                {/if}
-                            </div>
-
-                            <div class="flex items-center gap-2 p-card pt-4" in:follow={{ index: 2 }}>
-                                {#if recurring}
-                                    <span transition:fade={{ duration: duration('fast') }}><Button style="ghost" icon={Plus} onclick={add}>Add rule</Button></span>
-                                {/if}
-                                <Button class="ml-auto" onclick={() => open = false}>Done</Button>
-                            </div>
+        {#if recurring}
+            <!-- Folding and the stagger need separate elements -->
+            <div class="grid" transition:unfold>
+                <div class="grid gap-5" in:follow={{ index: 1 }}>
+                    <!-- END -->
+                    <section class="grid gap-2">
+                        <h3 class="type-meta">End on</h3>
+                        <div class="flex items-center gap-1.5">
+                            <input type="date" bind:value={until} min={start.slice(0, 10)} aria-label="Last day" class={['field min-w-0 flex-1', !until && 'text-ink-faint']} />
+                            {#if until}
+                                <button type="button" class="icon-button" aria-label="Clear end" onclick={() => until = ''} transition:unfold={{ axis: 'x' }}><X class="size-3.5" /></button>
+                            {/if}
                         </div>
-                    </div>
-                {/if}
-            {/snippet}
-        </Dialog.Content>
-    </Dialog.Portal>
-</Dialog.Root>
+                    </section>
+
+                    <!-- RULES | only and except, the empty state says what they do -->
+                    <section class="grid gap-2">
+                        <h3 class="type-meta">Rules</h3>
+                        {#if !limits.length}
+                            <p class="empty text-sm text-ink-faint" transition:unfold>Ring only at certain times, days or dates, or never at them.</p>
+                        {/if}
+                        {#each limits as limit, index (limit)}
+                            <div class="rule grid grid-cols-[minmax(0,1fr)_auto] gap-x-1 gap-y-2.5 rounded-control border border-line p-2.5" transition:unfold>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <Glider name="Only or except" options={MODES} value={limit.mode} onpick={(mode) => limit.mode = mode} class="w-32" />
+                                    <Glider name="Limit by" options={KINDS} value={limit.kind} onpick={(kind) => switchKind(index, kind)} class="min-w-48 flex-1" />
+                                </div>
+                                <button type="button" class="icon-button -my-0.5 -mr-1 self-start" aria-label="Remove rule" onclick={() => limits.splice(index, 1)}><X class="size-3.5" /></button>
+
+                                {#key limit.kind}
+                                    <div class="col-span-2 flex items-center gap-1.5" in:rise={{ y: 4, duration: 'base' }}>
+                                        {#if limit.kind === 'times'}
+                                            <input type="time" bind:value={limit.from} aria-label="From" required class="field min-w-0 flex-1" />
+                                            <span class="type-meta">to</span>
+                                            <input type="time" bind:value={limit.to} aria-label="To" required class="field min-w-0 flex-1" />
+                                        {:else if limit.kind === 'days'}
+                                            <DayPicker bind:value={limit.days} />
+                                        {:else}
+                                            <input type="date" bind:value={limit.from} aria-label="From" required class="field min-w-0 flex-1" />
+                                            <span class="type-meta">to</span>
+                                            <input type="date" bind:value={limit.to} aria-label="To" required class="field min-w-0 flex-1" />
+                                        {/if}
+                                    </div>
+                                {/key}
+                            </div>
+                        {/each}
+                    </section>
+                </div>
+            </div>
+        {/if}
+    </div>
+
+    <div class="flex items-center gap-2 p-card pt-4" in:follow={{ index: 2 }}>
+        {#if recurring}
+            <span transition:fade={{ duration: duration('fast') }}><Button style="ghost" icon={Plus} onclick={add}>Add rule</Button></span>
+        {/if}
+        <Button class="ml-auto" onclick={() => open = false}>Done</Button>
+    </div>
+</CenteredDialog>
 
 <style>
     .rule {
