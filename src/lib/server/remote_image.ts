@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { lookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
 
 /*
     Pulls a picture off the web for the MCP server and shrinks it to what a note needs. Only
@@ -68,17 +68,23 @@ async function requirePublicHost(host: string) {
 }
 
 // Loopback, private, link local and the other ranges that never reach the open internet
+const PRIVATE = new BlockList()
+
+const PRIVATE_V4 = ['0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16', '172.16.0.0/12', '192.0.0.0/24', '192.168.0.0/16', '198.18.0.0/15', '224.0.0.0/3']
+const PRIVATE_V6 = ['::/96', '64:ff9b::/96', '64:ff9b:1::/48', '2002::/16', 'fc00::/7', 'fe80::/10', 'ff00::/8']       // The first four can carry an IPv4 address
+
+for(const range of [...PRIVATE_V4, ...PRIVATE_V6]){
+    const [start, bits] = range.split('/')
+    PRIVATE.addSubnet(start, Number(bits), family(start))
+}
+
+function family(address: string) {
+    return isIP(address) === 6 ? 'ipv6' : 'ipv4'
+}
+
+// An IPv4 address mapped into IPv6 is judged as the IPv4 one, however it is written
 export function isPrivate(address: string) {
-    const lower = address.toLowerCase()
-
-    // An IPv4 address wrapped in IPv6 is judged as the IPv4 one
-    const mapped = lower.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)?.[1]
-    if(mapped) return isPrivate(mapped)
-
-    if(isIP(lower) === 6) return lower === '::' || lower === '::1' || /^f[cd]/.test(lower) || /^fe[89ab]/.test(lower)
-
-    const [a, b] = lower.split('.').map(Number)
-    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b < 128) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168)
+    return PRIVATE.check(address, family(address))
 }
 
 

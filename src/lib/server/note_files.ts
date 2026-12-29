@@ -93,6 +93,8 @@ export function addNoteFile(note: Pick<Note, 'id' | 'owner'>, field: FileField, 
 export function removeNoteFile(note: Pick<Note, 'id' | 'owner'>, field: FileField, name: string) {
     return inTurn(note.owner, async () => {
         const current = unwrap(await getOne('notes', note.id), 'Note not found.')
+        if(!current[field].includes(name)) return current       // Its size would go while a file of the other field stays
+
         const fileInfo = { ...current.fileInfo }
         delete fileInfo[name]
         return unwrap(await dropNoteFile(note.id, field, name, fileInfo), 'Could not remove the file.')

@@ -147,6 +147,13 @@ describe('manual order', () => {
         expect(positionBetween(undefined, at(300), 'desc')).toBeGreaterThan(300)
     })
 
+    test('a drop on top never counts as newer than the next new note', () => {
+        const recent = Date.now() - 1000
+        const top = positionBetween(undefined, at(positionBetween(undefined, at(recent), 'desc')), 'desc')
+        expect(top).toBeGreaterThan(recent)
+        expect(top).toBeLessThanOrEqual(Date.now() + 1)
+    })
+
     test('a note lifted to the top passes moved and new notes', () => {
         const fresh = note({ position: 0, created: '2026-10-01 10:00:00.000Z' })
         expect(topPosition(at(100), [at(300), at(200)], 1000)).toBeGreaterThan(300)
