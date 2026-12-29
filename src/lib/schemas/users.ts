@@ -1,6 +1,7 @@
 import { LIMITS, MB } from '#lib/schema_limits.ts';
 import { idSchema, limitedText, type RecordModel } from '#lib/schemas/base.ts';
-import type { NoteColor } from '#lib/schemas/notes.ts';
+import { noteColorSchema, type NoteColor } from '#lib/schemas/notes.ts';
+import { BAR_KEYS } from '#lib/selection_bar.ts';
 import z from 'zod';
 
 // FILE LIMITS =============================================
@@ -38,7 +39,7 @@ export type AuthorizationLevel = z.infer<typeof authorizationLevelSchema>;
 const authorizationLevelSchema = z.enum(['user', 'admin']);
 
 // Where this user's reminders get published
-export const ntfyTopicSchema = limitedText('Topic', LIMITS.NTFY_TOPIC)
+const ntfyTopicSchema = limitedText('Topic', LIMITS.NTFY_TOPIC)
     .regex(/^[-_A-Za-z0-9]*$/, 'Topic may only contain letters, numbers, underscores and dashes.');
 
 export const userInputSchema = z.object({
@@ -75,6 +76,18 @@ export type User = RecordModel & z.infer<typeof userInputSchema> & {
     remindersStay?: boolean;    // Notes keep their place when a reminder goes off, unset they move to the top
     selectionBar?: string[] | null;     // Actions the selection bar shows, null for the default set
 }
+
+// ACCOUNT SETTINGS | what someone sets for themself, on every device
+export const accountSettingsSchema = z.object({
+    noteColor: noteColorSchema,
+    checkedLast: z.boolean(),
+    remindersStay: z.boolean(),
+    selectionBar: z.array(z.enum(BAR_KEYS)).max(BAR_KEYS.length),
+    ntfyTopic: ntfyTopicSchema,
+    ntfyPaused: z.boolean(),
+    appPaused: z.boolean()          // Holds for the whole account, so a browser can silence the phones too
+}).partial()
+export type AccountSettings = z.infer<typeof accountSettingsSchema>
 
 // NOTE LOCK | the key of locked notes, itself locked by the account password
 export type NoteLock = z.infer<typeof noteLockSchema>;

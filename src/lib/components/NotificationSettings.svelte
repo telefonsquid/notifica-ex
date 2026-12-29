@@ -1,6 +1,6 @@
 <script lang="ts">
     import { PUBLIC_NTFY_URL } from '$app/env/public';
-    import { invalidateAll } from '$app/navigation';
+    import { saveSettings } from '#lib/account_settings.ts';
     import { androidApp, onAndroidEvent } from '#lib/android.ts';
     import { browserPushBlocker, browserPushEndpoint, browserPushOn, disableBrowserPush, enableBrowserPush } from '#lib/reminders/device_notifications.ts';
     import { unfold } from '#lib/motion.ts';
@@ -13,7 +13,7 @@
     import Switch from '#lib/ui/Switch.svelte';
     import { Check, Dices, Send } from '@lucide/svelte';
     import { onMount, untrack } from 'svelte';
-    import { sendTestReminder, setAppPaused, setNtfyPaused, setNtfyTopic } from '#api/reminders.remote.ts';
+    import { sendTestReminder } from '#api/reminders.remote.ts';
 
     // PROPS
     let { user }: { user: User } = $props()
@@ -54,8 +54,7 @@
 
     async function setPhone(on: boolean){
         phoneOn = on
-        if(await safeAction(setAppPaused(!on))) await invalidateAll()
-        else phoneOn = !on
+        if(!await saveSettings({ appPaused: !on })) phoneOn = !on
     }
 
     async function setBrowser(on: boolean){
@@ -90,12 +89,12 @@
     async function setNtfy(on: boolean){
         ntfyOpen = on
         if(on && !topic) randomTopic()
-        if(stored && await safeAction(setNtfyPaused(!on))) await invalidateAll()
+        if(stored) await saveSettings({ ntfyPaused: !on })
     }
 
     async function saveTopic() {
         savingTopic = true
-        if(await safeAction(setNtfyTopic(topic.trim()))) await invalidateAll()
+        await saveSettings({ ntfyTopic: topic.trim() })
         savingTopic = false
     }
 

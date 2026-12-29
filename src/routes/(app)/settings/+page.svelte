@@ -1,7 +1,8 @@
 <script lang="ts">
-    import { invalidateAll, replaceState } from '$app/navigation'
+    import { replaceState } from '$app/navigation'
     import { resolve } from '$app/paths'
     import { page } from '$app/state'
+    import { saveSettings } from '#lib/account_settings.ts'
     import AboutSettings from '#lib/components/AboutSettings.svelte'
     import AccountSettings from '#lib/components/AccountSettings.svelte'
     import Administration from '#lib/components/Administration.svelte'
@@ -31,9 +32,7 @@
     import { Bell, CircleUserRound, Info, Palette, PanelsTopLeft, Plus, ScrollText, ShieldCheck, SlidersHorizontal, Tag, Users } from '@lucide/svelte'
     import { untrack } from 'svelte'
     import { createLabel, getLabels } from '#api/labels.remote.ts'
-    import type { NoteColor } from '#lib/schemas/notes.ts'
     import { barActions, type BarAction } from '#lib/selection_bar.ts'
-    import { setCheckedLast, setNoteColor, setRemindersStay, setSelectionBar } from '#api/settings.remote.ts'
     import type { PageProps } from './$types';
 
     // PROPS
@@ -44,28 +43,13 @@
 
     $effect(() => onCollectionChange('labels', () => getLabels().refresh()));
 
-    // NEW NOTES | auto color labels still paint over this color
-    async function pickNoteColor(color: NoteColor){
-        if(await safeAction(setNoteColor(color))) await invalidateAll()
-    }
-
-    // CHECKLISTS
-    async function pickCheckedLast(on: boolean){
-        if(await safeAction(setCheckedLast(on))) await invalidateAll()
-    }
-
-    // REMINDERS
-    async function pickRemindersLift(on: boolean){
-        if(await safeAction(setRemindersStay(!on))) await invalidateAll()
-    }
-
     // SELECTION BAR | shows at once, saved in the background
     let barPick = $state<BarAction[] | null>(null)
     let barShown = $derived(barPick ?? barActions(data.user.selectionBar))
 
     async function pickBar(actions: BarAction[]){
         barPick = actions
-        if(await safeAction(setSelectionBar(actions))) await invalidateAll()
+        await saveSettings({ selectionBar: actions })
         if(barPick === actions) barPick = null      // a later pick still on its way stays
     }
 
@@ -139,7 +123,7 @@
         </div>
         <div>
             <h3 class="type-meta mb-4 text-ink-faint">Default note color</h3>
-            <DefaultColorPicker value={data.user.noteColor ?? ''} onpick={pickNoteColor} />
+            <DefaultColorPicker value={data.user.noteColor ?? ''} onpick={(noteColor) => saveSettings({ noteColor })} />
         </div>
     </div>
 {/snippet}
@@ -150,14 +134,14 @@
             <h3 class="type-meta mb-4 text-ink-faint">Checklists</h3>
             <div class="flex min-h-14 items-center gap-3 rounded-card border border-line bg-card px-card">
                 <span class="flex-1 text-ink">Move checked items to the bottom</span>
-                <Switch checked={data.user.checkedLast ?? false} label="Move checked items to the bottom" onchange={pickCheckedLast} />
+                <Switch checked={data.user.checkedLast ?? false} label="Move checked items to the bottom" onchange={(checkedLast) => saveSettings({ checkedLast })} />
             </div>
         </div>
         <div>
             <h3 class="type-meta mb-4 text-ink-faint">Reminders</h3>
             <div class="flex min-h-14 items-center gap-3 rounded-card border border-line bg-card px-card">
                 <span class="flex-1 text-ink">Move notes to the top when their reminder goes off</span>
-                <Switch checked={!data.user.remindersStay} label="Move notes to the top when their reminder goes off" onchange={pickRemindersLift} />
+                <Switch checked={!data.user.remindersStay} label="Move notes to the top when their reminder goes off" onchange={(lift) => saveSettings({ remindersStay: !lift })} />
             </div>
         </div>
         <div>

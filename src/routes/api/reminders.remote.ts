@@ -3,7 +3,7 @@ import { TEST_CHANNELS } from '#lib/reminders/reminders.ts';
 import { LIMITS } from '#lib/schema_limits.ts';
 import { idSchema } from '#lib/schemas/base.ts';
 import { reminderRuleSchema } from '#lib/schemas/reminders.ts';
-import { ntfyTopicSchema, pushSubscriptionSchema } from '#lib/schemas/users.ts';
+import { pushSubscriptionSchema } from '#lib/schemas/users.ts';
 import { streamSubject } from '#lib/server/app_stream.ts';
 import { deliverTest } from '#lib/server/delivery.ts';
 import { checkOffNewest, completeEarly, getOccurrenceAt, getOpenOccurrences, historyOf, setDone, setOneDone, snooze } from '#lib/server/occurrences.ts';
@@ -151,32 +151,6 @@ export const checkOffHistory = command(z.object({ note: idSchema }), async ({ no
 
 
 // DELIVERY ============================================================
-export const setNtfyTopic = command(ntfyTopicSchema, async (topic) => {
-
-    const me = signedIn()
-    unwrap(await updateOnePartial('users', me.id, { ntfyTopic: topic }), 'Could not save the topic.')
-    return topic
-
-});
-
-export const setNtfyPaused = command(z.boolean(), async (paused) => {
-
-    const me = signedIn()
-    unwrap(await updateOnePartial('users', me.id, { ntfyPaused: paused }), 'Could not save the setting.')
-    return true
-
-});
-
-// Holds for the whole account, so a browser can silence the phones too
-export const setAppPaused = command(z.boolean(), async (paused) => {
-
-    const me = signedIn()
-    const changes = paused ? { appPaused: true } : { appPaused: false, appResumed: new Date().toISOString() }
-    unwrap(await updateOnePartial('users', me.id, changes), 'Could not save the setting.')
-    return true
-
-});
-
 const testSchema = z.object({ channel: z.enum(TEST_CHANNELS), endpoint: pushSubscriptionSchema.shape.endpoint.optional() })
 
 export const sendTestReminder = command(testSchema, async ({ channel, endpoint }) => {
