@@ -4,7 +4,7 @@ import type { Note } from '#lib/schemas/notes.ts';
 import type { Reminder } from '#lib/schemas/reminders.ts';
 import { LOOK_BACK } from '#lib/server/app_stream.ts';
 import { getSettledSince, slotsOf } from '#lib/server/occurrences.ts';
-import { scheduledPushFor } from '#lib/server/push.ts';
+import { scheduledPushFor, type AppSchedule } from '#lib/server/push.ts';
 import { run } from '#lib/server/queries.ts';
 import { unwrap } from '#lib/server/result.ts';
 import { keyHolder } from '#lib/server/stream_key.ts';
@@ -28,7 +28,7 @@ export const GET: RequestHandler = async ({ params, url }) => {
     const user = await keyHolder(params.user, url.searchParams.get('key') ?? '')
     const now = new Date()
     const until = new Date(now.getTime() + AHEAD)
-    if(user.appPaused) return json({ entries: [], until: until.toISOString() }, { headers: { 'Cache-Control': 'no-store' } })
+    if(user.appPaused) return json({ entries: [], until: until.toISOString() } satisfies AppSchedule, { headers: { 'Cache-Control': 'no-store' } })
 
     const reminders = unwrap(await getPendingReminders(user.id), 'Could not load reminders.')
     const settled = unwrap(await getSettledSince(user.id, new Date(now.getTime() - LOOK_BACK), TOTAL), 'Could not load reminders.')
@@ -41,5 +41,5 @@ export const GET: RequestHandler = async ({ params, url }) => {
         .sort((a, b) => a.at.localeCompare(b.at))
         .slice(0, TOTAL)
 
-    return json({ entries, settled: slotsOf(settled.items), until: until.toISOString() }, { headers: { 'Cache-Control': 'no-store' } })
+    return json({ entries, settled: slotsOf(settled.items), until: until.toISOString() } satisfies AppSchedule, { headers: { 'Cache-Control': 'no-store' } })
 }

@@ -23,6 +23,9 @@ export type Push = {
 // What a phone sets an alarm for, before the server logged it
 export type ScheduledPush = Push & { at: string }
 
+// What a phone gets when it syncs its alarms | settled holds the slots checked off elsewhere
+export type AppSchedule = { entries: ScheduledPush[], settled?: string[], until: string }
+
 export function pushFor(note: Note, task: boolean, occurrence: Occurrence | null): Push {
     const id = occurrence?.id ?? crypto.randomUUID()
     const at = parseTimestamp(occurrence?.at)

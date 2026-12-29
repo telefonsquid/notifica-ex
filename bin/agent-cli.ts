@@ -226,7 +226,7 @@ async function runCheck(): Promise<string[]> {
 }
 
 async function runLint(): Promise<string[]> {
-    const r = await sh(['bunx', 'eslint', '.', '--format', 'json'])
+    const r = await sh(['bunx', 'eslint', '.', '--concurrency', 'auto', '--format', 'json'])
     let report: { filePath: string, messages: { severity: number, line: number, column: number, ruleId: string | null, message: string }[] }[]
     try { report = JSON.parse(r.out.slice(r.out.indexOf('['))) } catch { return r.code === 0 ? [] : [r.out.trim().split('\n').slice(-15).join('\n')] }
     return report.flatMap(f => f.messages.map(m => `${m.severity === 2 ? 'error' : 'warn'} ${f.filePath.slice(ROOT.length + 1).replace(/\\/g, '/')}:${m.line}:${m.column} ${m.message} (${m.ruleId ?? 'parse'})`))

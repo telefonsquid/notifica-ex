@@ -1,10 +1,10 @@
 import { SNOOZE_CHOICES } from '#lib/reminders/reminders.ts';
-import { LOOK_BACK } from '#lib/server/app_stream.ts';
-import type { Push } from '#lib/server/push.ts';
+import { HEARTBEAT, LOOK_BACK, type Cursor, type Dismissal } from '#lib/server/app_stream.ts';
+import type { AppSchedule, Push } from '#lib/server/push.ts';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
-// The service worker and the Android app read what the server sends without sharing its types | a rename here has to reach them too
+// The service worker and the Android app read what the server sends without sharing its types | satisfies ties each name to the server's type, so a rename there fails the type check and one in the app fails here
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
 const ANDROID = 'src-tauri/gen/android/app/src/main/java/ex/notifica/app'
@@ -29,21 +29,21 @@ describe('reminder pushes', () => {
     })
 
     test('stream and alarms tell the same reminder time apart by its slot', () => {
-        expect(notifier).toContain('"slot"')
-        expect(delivery).toContain('"slot"')
+        const slot = 'slot' satisfies keyof Push
+        expect(notifier).toContain(`"${slot}"`)
+        expect(delivery).toContain(`"${slot}"`)
     })
 
-    test('the app reads the schedule entries', () => {
-        expect(delivery).toContain('"entries"')
+    test.each(['path', 'signature'] satisfies (keyof NonNullable<Push['done'] & Push['snooze']>)[])('the app answers a button with its %s', (field) => {
+        expect(notifier).toContain(`link.getString("${field}")`)
     })
 
-    test('the app clears what was checked off elsewhere', () => {
-        expect(delivery).toContain('"settled"')
-        expect(service).toContain('"dismiss"')
+    test.each(['entries', 'settled'] satisfies (keyof AppSchedule)[])('the app reads %s from its schedule', (field) => {
+        expect(delivery).toContain(`"${field}"`)
     })
 
-    test('the app resumes its stream from the cursor', () => {
-        expect(service).toContain('"cursor"')
+    test.each(['cursor', 'dismiss'] satisfies (keyof Cursor | keyof Dismissal)[])('the app reads %s from its stream', (field) => {
+        expect(service).toContain(`"${field}"`)
     })
 
     test.each([...SNOOZE_CHOICES])('the worker and the app offer snoozing by %s', (choice) => {
@@ -59,8 +59,7 @@ describe('reminder pushes', () => {
 
     test('the app waits longer than two heartbeats before it calls the stream dead', () => {
         const timeout = Number(service.match(/READ_TIMEOUT = ([\d_]+)/)?.[1].replaceAll('_', ''))
-        const heartbeat = Number(read('src/lib/server/app_stream.ts').match(/HEARTBEAT = ([\d_]+)/)?.[1].replaceAll('_', ''))
-        expect(timeout).toBeGreaterThan(2 * heartbeat)
+        expect(timeout).toBeGreaterThan(2 * HEARTBEAT)
     })
 
 })
