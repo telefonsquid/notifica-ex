@@ -32,6 +32,7 @@ Motion is deliberate: everything that changes place or size glides, nothing pops
 - A resizing cell keeps its final spot and only its body travels, a full size cell far off stretched the page into scrollbars.
 - `data-flip-part="name"` marks a part pinned to its body's top left, it travels in a straight line from the part of that name the cell had before (a folded stack's caption name into the head's name field). `data-flip-from` lets a new cell start from the cell it replaces, its own entrance finished at once (a new stack from its head note).
 - A cell's own inline style belongs to the packer: `NoteCell` sets its custom properties one by one (`style:`), a whole `style` attribute wiped the placement once the landing ended and the note jumped off.
+- `glide()` packs, measures and reads heights inside one `withoutLeaving()`, a call nested in another leaves the hiding to the outer one. Each hiding forces a layout of its own.
 - `measure()` and the cell height `glide()` holds skip `inert` elements (Svelte sets `inert` on everything mid outro), so leaving parts count as gone and the grid doesn't jump when they finish.
 - Opening and closing a card call the page's `snapshot()` themselves, since a card's blocks can update before the page's `$effect.pre`.
 - The page's glide runs from `queueMicrotask` + `flushSync`. `tick()` waits a frame in async mode.
@@ -42,13 +43,13 @@ Motion is deliberate: everything that changes place or size glides, nothing pops
 
 `#lib/grid/masonry.ts` places every cell explicitly on 1px grid rows, each in the column (or column pair for a wide card) that ends highest, in sort order. CSS only sets the column count, the vertical gap is `--note-row-gap`. It repacks through a ResizeObserver, a new cell gets watched and its first report packs it, so a change never packs twice. `glide()` takes it as its layout step so cards glide straight to the packed spot. Leaving cells taken out of the flow by `floatCell()` (`data-floating`) are skipped. The `data-*` attributes the glides and the packer rely on are listed at the top of `#lib/grid/relayout.ts`. `pack()` reads every span before it writes a placement: one read per placement forces a full layout each time, which cost seconds at 500 notes.
 
-An open card (`.wide`) keeps `--note-open-gap` from its neighbour on the side its label tabs show, above it only when a note sits there. `pack()` clears all placements to count the columns, so it holds the grid's height with `min-height` meanwhile: the collapsed page would clamp the scroll position to the top.
+An open card (`.wide`) keeps `--note-open-gap` from its neighbour on the side its label tabs show, above it only when a note sits there. `pack()` clears the placements only to count the columns, once per grid width and spacing (`columnsOf()`), and holds the grid's height with `min-height` meanwhile: the collapsed page would clamp the scroll position to the top.
 
 The grid has `overflow-anchor: none`, so the browser never anchors the scroll. Packs from the observers and image loads (`pack(grid, true)`) anchor it themselves instead: the first card fully on screen stays where it was, else a card above the screen that grew or shrank (a window box swapped for its real card, a late image) pulls the page up or down under the reader. No anchoring while a card is open, resizing, dragged or floating, those move the page themselves. Glides and window resizes pack unanchored.
 
 ## Long lists
 
-Above `CARD_WINDOW_FROM` (200) visible notes, `#lib/grid/card_window.svelte.ts` keeps only cards within `REACH` of the screen. The others stay in the grid as empty boxes of their remembered height, `estimatedHeight()` until they were seen once, so masonry, `measure()` and `glide()` need no special case. A card swapping its guess for its real height keeps its column: the packer only places afresh when the order, the spans or the column count changed, else every scroll reshuffled the grid. The open card and the first `CARDS_ALWAYS_SHOWN` always render. Browser find only sees rendered cards, the app's search sees all.
+Above `CARD_WINDOW_FROM` (60) visible notes, `#lib/grid/card_window.svelte.ts` keeps only cards within `REACH` of the screen. The others stay in the grid as empty boxes of their remembered height, `estimatedHeight()` until they were seen once, so masonry, `measure()` and `glide()` need no special case. A card swapping its guess for its real height keeps its column: the packer only places afresh when the order, the spans or the column count changed, else every scroll reshuffled the grid. The open card and the first `CARDS_ALWAYS_SHOWN` always render. Browser find only sees rendered cards, the app's search sees all. The threshold is low on purpose: mounting 150 cards costs a throttled phone over a second on every load and view switch, 60 and more windowed take a third.
 
 ## Page changes
 
@@ -70,4 +71,5 @@ Above `CARD_WINDOW_FROM` (200) visible notes, `#lib/grid/card_window.svelte.ts` 
 
 - Never hardcode a duration or easing, use the tokens.
 - Every new animation must collapse under reduced motion (tokens do this for you).
+- No `:has()` on `body` or `html` for a passing state: every node that comes or goes then restyles all cards. Set a marker on the root instead (`holdGrab()` in `#lib/grabbing.ts`). An inherited custom property that changes often is registered with `inherits: false` (`--notes`) for the same reason.
 - Prefer animating size on a body inside a still cell over moving the cell.

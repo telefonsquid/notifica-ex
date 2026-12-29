@@ -156,7 +156,7 @@
     // Where the fanned notes start, they rise one after another from there
     let fanStart = $derived(visible.findIndex((entry) => entry.kind === 'head'))
 
-    grid.follow(() => [visible, editing?.id, editing?.key, !!noteEditor.component]);
+    grid.follow(() => [visible, editing?.id, editing?.key]);
 
     // Cards coming out of a stack glide from it, the rest rise
     const appear = (node: Element, args: { id: string, index: number }) => grid.emerges(args.id) ? {} : enter(node, args)
@@ -177,6 +177,7 @@
     }
 
     onMount(() => {
+        noteEditor.preload()
         restoreDrafts(() => notes, () => labels, me)
         takeShared()
         return onAndroidEvent(takeShared)
@@ -308,7 +309,10 @@
 
     onMount(() => {
         addEventListener('touchmove', drag.holdPage, { passive: false })
-        return () => removeEventListener('touchmove', drag.holdPage)
+        return () => {
+            removeEventListener('touchmove', drag.holdPage)
+            drag.leave()
+        }
     })
 
     // ARRANGING | fingers can't drag like a mouse, so phones move cards in a mode of their own where cards wiggle and take no clicks
@@ -552,10 +556,5 @@
 
     .note-grid[data-arranging] :global(.select-mark) {
         display: none;
-    }
-
-    :global(body:has([data-dragging])) {
-        cursor: grabbing;
-        user-select: none;
     }
 </style>

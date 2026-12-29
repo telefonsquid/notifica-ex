@@ -9,8 +9,8 @@ import { SvelteSet } from 'svelte/reactivity';
     The boxes stay in the grid, so masonry and glides work as if every card were there.
 */
 
-// Small lists stay fully rendered, nothing to gain there
-export const CARD_WINDOW_FROM = 200
+// Small lists stay fully rendered, the browser's own find only sees rendered cards
+export const CARD_WINDOW_FROM = 60
 
 // Up front before the first scroll report, the page's first paint shows these
 export const CARDS_ALWAYS_SHOWN = 24

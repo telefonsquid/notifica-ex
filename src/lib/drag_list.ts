@@ -1,3 +1,4 @@
+import { holdGrab, releaseGrab } from '#lib/grabbing.ts';
 import { duration } from '#lib/motion.ts';
 import { flushSync } from 'svelte';
 
@@ -91,6 +92,7 @@ export function sortable(commit: (from: number, to: number) => void, options: Op
 
             for(const row of items) row.style.transition = row === item ? 'box-shadow var(--duration-fast) var(--ease-out)' : GLIDE
             list.dataset.sorting = ''
+            holdGrab()
             item.dataset.lifted = ''
             frame = requestAnimationFrame(autoScroll)
         }
@@ -219,6 +221,7 @@ export function sortable(commit: (from: number, to: number) => void, options: Op
                 }
                 delete item.dataset.lifted
                 delete list.dataset.sorting
+                releaseGrab()
                 if(keep){
                     options.transfer!(from, target.peer.list, target.index)
                     flushSync()
@@ -244,6 +247,7 @@ export function sortable(commit: (from: number, to: number) => void, options: Op
                     row.style.transition = ''
                 }
                 delete list.dataset.sorting
+                releaseGrab()
                 landing = false
             }, duration('base'))
         }
@@ -276,6 +280,7 @@ export function sortable(commit: (from: number, to: number) => void, options: Op
             removeEventListener('pointerup', onUp)
             removeEventListener('pointercancel', onCancel)
             cancelAnimationFrame(frame)
+            if(drag || landing) releaseGrab()       // The list went mid drag, an open note closing for example
         }
     }
 }

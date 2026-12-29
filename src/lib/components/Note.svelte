@@ -102,10 +102,6 @@
         return session.save()
     }
 
-    $effect(() => {
-        if(open) noteEditor.load()
-    })
-
     // LOCK | only the owner's stored notes, unshared and without files | a new card never learns of its lock
     let locked = $derived(!!note?.sealed)
     let unreadable = $derived(!!note?.unreadable)
@@ -273,7 +269,7 @@
         ondropcapture={(event) => catchFiles(event, event.dataTransfer?.files)}
     >
         {#if !open}
-            <button class="cover absolute inset-0 rounded-card" aria-label={`Open ${draft.title || 'note'}`} aria-pressed={selected || undefined} onpointerenter={noteEditor.load} onfocus={noteEditor.load} onclick={onopen}></button>
+            <button class="cover absolute inset-0 rounded-card" aria-label={`Open ${draft.title || 'note'}`} aria-pressed={selected || undefined} onclick={onopen}></button>
 
             <!-- Above the cover, aligned with the header pin -->
             {#if owned}
@@ -344,20 +340,14 @@
             </header>
         {/if}
 
-        <!-- CONTENT | the rendered text holds its place until the editor is there -->
+        <!-- CONTENT | closed cards and read only notes show the rendered text -->
         {#if open || draft.body}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
             <div class={['content flex flex-col gap-2', !open && 'pointer-events-none']} onclick={clickTask} in:appear out:unfold>
-                {#if open && noteEditor.component && !readonly}
+                {#if open && !readonly && noteEditor.component}
                     <noteEditor.component bind:value={draft.body} autofocus={!draft.title && !focus} />
                 {:else}
                     <Markdown source={draft.body} class={['text-ink-muted', open ? 'min-h-32' : 'line-clamp-[12]']} />
-                    {#if open && !readonly}
-                        <div class="open-only flex min-h-8 items-center gap-1.5" aria-hidden="true" in:appear out:unfold>
-                            {#each { length: 7 }, index (index)}<span class="skeleton size-5 rounded-md"></span>{/each}
-                            <span class="skeleton ml-auto size-5 rounded-md"></span>
-                        </div>
-                    {/if}
                 {/if}
             </div>
         {/if}
@@ -575,14 +565,5 @@
 
     .note:not(.open) .title.blank::before {
         content: none;
-    }
-
-    .skeleton {
-        background: var(--theme-line);
-        animation: shimmer 1.2s var(--ease-in-out) infinite alternate;
-    }
-
-    @keyframes shimmer {
-        to { opacity: 0.4; }
     }
 </style>

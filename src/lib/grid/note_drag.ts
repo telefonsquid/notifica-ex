@@ -1,3 +1,4 @@
+import { holdGrab, releaseGrab } from '#lib/grabbing.ts';
 import { cssEasing, duration } from '#lib/motion.ts';
 import type { NoteGrid } from '#lib/grid/note_grid.svelte.ts';
 import { kept } from '#lib/notes/note_list.ts';
@@ -107,6 +108,9 @@ export class NoteDrag {
         this.#track()
     }
 
+    // The page went, mid drag or not
+    leave = () => this.#letGo()
+
     // A finger holding a card doesn't scroll the page | needs a listener that isn't passive
     holdPage = (event: TouchEvent) => {
         if(this.#held?.from && this.#held.touch) event.preventDefault()
@@ -119,6 +123,7 @@ export class NoteDrag {
         held.from = this.#page.visible().map((entry) => entry.id)
         this.#grid.frozen = held.from
         held.cell.dataset.dragging = ''
+        holdGrab()
 
         // FINGER | a short buzz where the phone has one, the page scrolls near the screen's edges
         if(!held.touch) return
@@ -129,6 +134,7 @@ export class NoteDrag {
 
     #letGo = () => {
         clearTimeout(this.#lift)
+        if(this.#held?.from) releaseGrab()
         this.#held = null
     }
 
@@ -258,6 +264,7 @@ export class NoteDrag {
         const grid = this.#grid
         this.#held = null
         this.#dropped = true
+        releaseGrab()
         setTimeout(() => this.#dropped = false)
         if(target) delete target.cell.dataset.drop
         delete cell.dataset.unstacking

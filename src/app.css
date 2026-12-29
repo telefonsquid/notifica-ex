@@ -308,6 +308,13 @@
     initial-value: 0px;
 }
 
+/* Set on the grid alone, inherited it would restyle every card with each note that opens */
+@property --notes {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 99;
+}
+
 @utility note-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-note-min)), var(--layout-note-max)));
@@ -318,7 +325,7 @@
 
     /* Only as wide as the notes in it, empty columns would push a short row off center */
     width: 100%;
-    max-width: calc(var(--notes, 99) * (var(--layout-note-max) + var(--layout-note-gap)) - var(--layout-note-gap));
+    max-width: calc(var(--notes) * (var(--layout-note-max) + var(--layout-note-gap)) - var(--layout-note-gap));
     margin-inline: auto;
 
     /* Glides keep the cards steady already, the browser keeping one in place would scroll mid glide */
@@ -546,13 +553,13 @@
     }
 }
 
-/* SORTING | lists dragged through sortable() in drag_list.ts */
-body:has([data-sorting]) {
+/* GRABBING | set while a card or a list row is dragged, see #lib/grabbing.ts */
+:root[data-grabbing] body {
     cursor: grabbing;
     user-select: none;
 }
 
-body:has([data-sorting]) * {
+:root[data-grabbing] body * {
     cursor: inherit;
 }
 

@@ -76,4 +76,4 @@ otifica-ex` (`release.jks`, `password.txt`), CI has it as the secrets `ANDROID_K
 - `glide()` skips cells that stay off screen, else every reorder animates the whole grid.
 - Overlays over the grid skip bits-ui's scroll lock (`preventScroll={false}`, `overscroll-contain` on the overlay): restyling the body lays out every card on the first frame.
 - A touch outside an open note closes it only on lift, a drag that turns into a scroll cancels it (`pointercancel`).
-- Still heavy: the first note open, which loads Tiptap since touch has no hover to preload it. The phone menu loses 2 to 5 frames to mounting.
+- Tiptap loads once the page is idle (`noteEditor.preload()`), so the first note open doesn't wait for it. The phone menu loses 2 to 5 frames to mounting.

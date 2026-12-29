@@ -87,7 +87,7 @@
         if(document.visibilityState === 'visible' && !dirty && !saving) invalidateAll()
     }
 
-    onMount(() => { if(editable) noteEditor.load() })
+    onMount(() => { if(editable) safeAction(noteEditor.load()) })
 </script>
 
 <svelte:head>

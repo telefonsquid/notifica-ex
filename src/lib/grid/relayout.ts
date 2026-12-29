@@ -33,9 +33,9 @@ export function forgetCell(cell: HTMLElement){
     delete cell.dataset.flip
 }
 
-// Out of the grid flow so the others can glide into its place
+// Out of the grid flow so the others can glide into its place | its old spot goes too, left and top would count from there
 export function floatCell(cell: HTMLElement, style: Partial<CSSStyleDeclaration>){
-    Object.assign(cell.style, { position: 'absolute', ...style })
+    Object.assign(cell.style, { position: 'absolute', gridRow: '', gridColumnStart: '', gridColumnEnd: '', marginTop: '', ...style })
     cell.dataset.floating = ''
 }
 
@@ -56,8 +56,9 @@ const partKey = (part: HTMLElement) => {
 }
 
 // Svelte makes leaving elements inert until their outro ends, so their space counts as gone already | data-stays marks one inert for good
+// Nested calls find them hidden already and leave them to the outer one
 export function withoutLeaving<T>(root: ParentNode, read: () => T): T {
-    const leaving = [...root.querySelectorAll<HTMLElement>('[data-flip] [inert]:not([data-stays])')]
+    const leaving = [...root.querySelectorAll<HTMLElement>('[data-flip] [inert]:not([data-stays])')].filter((node) => node.style.display !== 'none')
     leaving.forEach((node) => node.style.display = 'none')
     const result = read()
     leaving.forEach((node) => node.style.display = '')
@@ -76,10 +77,11 @@ export function glide(root: ParentNode, before: Map<string, DOMRect>, layout?: (
     // Glides still running would skew the new rects | a dragged cell follows the pointer instead
     const cells = [...root.querySelectorAll<HTMLElement>('[data-flip]:not([data-dragging])')]
     cells.forEach(settle)
-    layout?.()
-    if(!time) return
-    const after = measure(root)
-    const heights = withoutLeaving(root, () => new Map(cells.map((cell) => [cell, cell.getBoundingClientRect().height])))
+    if(!time) return layout?.()
+    const { after, heights } = withoutLeaving(root, () => {
+        layout?.()
+        return { after: measure(root), heights: new Map(cells.map((cell) => [cell, cell.getBoundingClientRect().height])) }
+    })
 
     for(const cell of cells){
         // A new cell in another's place starts from there, its own entrance gives way
@@ -136,7 +138,9 @@ export function offscreen(rect: DOMRect){
 }
 
 function settle(cell: HTMLElement){
-    running.get(cell)?.forEach((animation) => animation.cancel())
+    const animations = running.get(cell)
+    if(!animations) return
+    animations.forEach((animation) => animation.cancel())
     running.delete(cell)
     cell.style.height = ''
     cell.style.zIndex = ''

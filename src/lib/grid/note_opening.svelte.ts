@@ -5,6 +5,7 @@ import { readable } from '#lib/notes/note_lock.svelte.ts';
 import type { NoteGrid } from '#lib/grid/note_grid.svelte.ts';
 import { bodyOf, cellById, cellOf, floatCell, forgetCell } from '#lib/grid/relayout.ts';
 import { resizable } from '#lib/resizable.ts';
+import { safeAction } from '#lib/safe_action.ts';
 import type { Note } from '#lib/schemas/notes.ts';
 import { tick } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
@@ -74,6 +75,14 @@ export class NoteOpening {
         this.#ids = ids
     }
 
+    // A step that fails must not hold up the ones after it
+    #next(step: () => Promise<void>){
+        this.#busy = this.#busy.then(step).catch((err) => {
+            console.error(err)
+            this.closing = false
+        })
+    }
+
     // A locked note asks for the password first, the card opens with its text or not at all
     edit = async (note: Note | null, focus?: string) => {
         if(note?.unreadable && !await readable(note)) return
@@ -84,10 +93,10 @@ export class NoteOpening {
     openShared = (shared: SharedNote) => this.#open(null, undefined, shared)
 
     #open(note: Note | null, focus: string | undefined, shared: SharedNote | null){
-        this.#busy = this.#busy.then(async () => {
+        this.#next(async () => {
             if(note && this.current?.id === note.id) return
+            if(!await safeAction(noteEditor.load())) return     // One glide only, a late editor would move the grid a second time
             await this.#fold()
-            await noteEditor.load()     // One glide only, a late editor would move the grid a second time | touch screens never preload it
 
             this.#grid.frozen = this.#ids()
             this.#land('slow')
@@ -144,7 +153,7 @@ export class NoteOpening {
     }
 
     close = () => {
-        this.#busy = this.#busy.then(async () => {
+        this.#next(async () => {
             if(!this.current) return
             await this.#fold()
             this.#land('base')

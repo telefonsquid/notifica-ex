@@ -16,14 +16,9 @@ export function pack(grid: HTMLElement, anchored = false){
     const anchor = anchored ? anchorOf(grid, cells) : undefined
     const anchorTop = anchor?.getBoundingClientRect().top
 
-    // Holds the page's height meanwhile, without placements it collapses and the browser scrolls to the top
-    grid.style.minHeight = `${grid.offsetHeight}px`
-
-    // Count the columns without the old placements | a card left past the last column keeps an extra one alive, squeezed to its narrowest
     const before = new Map(cells.map((cell) => [cell, parseInt(cell.style.gridColumnStart) - 1]))
-    cells.forEach((cell) => Object.assign(cell.style, { gridRow: '', gridColumnStart: '', gridColumnEnd: '', marginTop: '' }))
     const style = getComputedStyle(grid)
-    const columns = style.gridTemplateColumns.split(' ').length
+    const columns = columnsOf(grid, cells, style)
     const gap = Math.round(parseFloat(style.getPropertyValue('--note-row-gap')) || 0)
 
     // An open card shows its full label tabs, on the edge the settings picked
@@ -35,7 +30,7 @@ export function pack(grid: HTMLElement, anchored = false){
     const floating = cells.filter((cell) => cell.dataset.floating !== undefined)
     const placed = cells.filter((cell) => !floating.includes(cell))
     const heights = withoutLeaving(grid, () => placed.map((cell) => Math.ceil(cell.offsetHeight)))
-    const spans = placed.map((cell) => cell.dataset.full !== undefined ? columns : Math.min(columns, parseInt(getComputedStyle(cell).gridColumnEnd.replace('span', '')) || 1))      // A full cell crosses every column, like the head of a fanned stack
+    const spans = placed.map((cell) => spanOf(cell, columns))
 
     // Same cards in the same order keep their columns, a card that only changed height would reshuffle all after it
     const layout = `${columns}|${placed.map((cell, index) => `${cell.dataset.flip}:${spans[index]}`).join(',')}`
@@ -63,10 +58,7 @@ export function pack(grid: HTMLElement, anchored = false){
         const open = cell.classList.contains('wide')
         if(open && !roomBelow && top > 0) top += room
 
-        cell.style.gridColumnStart = `${column + 1}`
-        if(cell.dataset.full !== undefined) cell.style.gridColumnEnd = `span ${span}`
-        cell.style.gridRow = '1'
-        cell.style.marginTop = `${top}px`
+        place(cell, { gridRow: '1', gridColumnStart: `${column + 1}`, gridColumnEnd: cell.dataset.full !== undefined ? `span ${span}` : '', marginTop: `${top}px` })
         tops[index] = top
         bottoms.fill(top + heights[index] + gap + (open && roomBelow ? room : 0), column, column + span)
     })
@@ -77,14 +69,46 @@ export function pack(grid: HTMLElement, anchored = false){
         if(end >= 0) cell.style.setProperty('--span-height', `${tops[end] + heights[end] - tops[index]}px`)
     })
 
-    grid.style.minHeight = ''
-    grid.dataset.packed = ''
+    if(grid.style.minHeight) grid.style.minHeight = ''      // Held while the columns were counted
+    if(grid.dataset.packed === undefined) grid.dataset.packed = ''
 
     // Cards above the screen that changed size would otherwise push the page under the reader
     if(anchor && anchorTop !== undefined){
         const shift = anchor.getBoundingClientRect().top - anchorTop
         if(Math.abs(shift) >= 1) scrollBy({ top: shift, behavior: 'instant' })
     }
+}
+
+type Placement = { gridRow: string, gridColumnStart: string, gridColumnEnd: string, marginTop: string }
+
+// Only what changed, a write alone already costs a layout of the grid
+function place(cell: HTMLElement, placement: Placement){
+    for(const [name, value] of Object.entries(placement) as [keyof Placement, string][]){
+        if(cell.style[name] !== value) cell.style[name] = value
+    }
+}
+
+// Tracks each grid had when its columns were last counted
+const counted = new WeakMap<HTMLElement, string>()
+
+// Counted without the old placements, a card left past the last column keeps an extra one alive, squeezed to its narrowest
+// The same tracks as last time hold the same columns, most packs end here
+function columnsOf(grid: HTMLElement, cells: HTMLElement[], style: CSSStyleDeclaration){
+    if(style.gridTemplateColumns !== counted.get(grid)){
+
+        // Holds the page's height meanwhile, without placements it collapses and the browser scrolls to the top
+        grid.style.minHeight = `${grid.offsetHeight}px`
+        cells.forEach((cell) => place(cell, { gridRow: '', gridColumnStart: '', gridColumnEnd: '', marginTop: '' }))
+        counted.set(grid, style.gridTemplateColumns)
+    }
+    return counted.get(grid)!.split(' ').length
+}
+
+// A full cell crosses every column, like the head of a fanned stack | an open card as many as its styles give it
+function spanOf(cell: HTMLElement, columns: number){
+    if(cell.dataset.full !== undefined) return columns
+    if(!cell.classList.contains('wide')) return 1
+    return Math.min(columns, parseInt(getComputedStyle(cell).gridColumnEnd.replace('span', '')) || 1)
 }
 
 // The first card fully on screen | an open, gliding or dragged card moves the page itself

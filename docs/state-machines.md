@@ -46,7 +46,8 @@ Invariants:
 | Fresh | typing | Dirty | Empty stays Fresh, nothing gets created |
 | Fresh | close while empty | removed | Shrinks into the create button |
 | Fresh | `save(true)` | Saving | Images and sharing need a stored note |
-| Closed, clean | click | Open, clean | |
+| Closed, clean | click | Open, clean | `NoteOpening` queues every open and close, one that fails is logged and the next still runs |
+| Closed, clean | click, editor can't be fetched | Closed, clean | Toast, nothing moves, the next click tries again |
 | Closed, clean | newer note arrives | Closed, clean | Adopts it |
 | Open, clean | typing | Dirty | |
 | Open, clean | newer note arrives | Open, clean | Not adopted yet, the next save or close brings it |
@@ -506,7 +507,7 @@ A connection cut during sleep still looks open, so waking never trusts the old o
 
 ## Card window
 
-`#lib/grid/card_window.svelte.ts`. Each card above `CARD_WINDOW_FROM` notes is Near (real card) or Far (empty box of its last height). An open card and the first `CARDS_ALWAYS_SHOWN` are always real cards.
+`#lib/grid/card_window.svelte.ts`. Above `CARD_WINDOW_FROM` (60) visible notes each card is Near (real card) or Far (empty box of its last height). An open card and the first `CARDS_ALWAYS_SHOWN` are always real cards.
 
 ---
 

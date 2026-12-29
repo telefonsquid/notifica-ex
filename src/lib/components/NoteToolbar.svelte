@@ -7,7 +7,6 @@
     import { safeAction } from '#lib/safe_action.ts';
     import type { Label } from '#lib/schemas/notes.ts';
     import type { View, ViewFilter, ViewSort } from '#lib/schemas/views.ts';
-    import { noteEditor } from '#lib/notes/note_editor.svelte.ts';
     import { typing } from '#lib/overlays.ts';
     import { tip } from '#lib/tooltip.svelte.ts';
     import RisoIcon from '#lib/ui/RisoIcon.svelte';
@@ -133,7 +132,7 @@
 </div>
 
 <!-- CREATE | grows into a blank note at the front of the grid, gone while that one is open -->
-<button bind:this={button} class={['create riso-print riso-print-ink grid size-16 shrink-0 place-items-center rounded-full', creating && 'away']} aria-label="New note" tabindex={creating ? -1 : 0} onpointerenter={noteEditor.load} onfocus={noteEditor.load} onclick={oncreate} {@attach tip('New note')}>
+<button bind:this={button} class={['create riso-print riso-print-ink grid size-16 shrink-0 place-items-center rounded-full', creating && 'away']} aria-label="New note" tabindex={creating ? -1 : 0} onclick={oncreate} {@attach tip('New note')}>
     <RisoIcon icon={Plus} class="plus size-7" strokeWidth={2.25} />
 </button>
 
