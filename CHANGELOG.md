@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.6.0 · 2026-12-29
+
+- removing many notes takes one request
+- a full stack list no longer takes notes out of other stacks
+- app and mcp share lists, search and stack rules
+- keys and links are made and hashed in one place
+- android contract tests follow the server's types
+- linting uses all cores
+- account settings are saved through one command
+- fixed copying on plain http
+- notes dragged to the top no longer stay above newer ones
+- image downloads refuse more private addresses
+- removing a file under the wrong kind changes nothing
+- fixed reminder history breaking when a day shows up twice
+- checking off in the history draws its tick again
+- history and advanced reminders use the shared centered dialog
+- opening and closing notes, loading and switching views are several times faster
+- long lists render only the cards near the screen from 60 notes on
+- the editor loads once the page is idle, one that fails to load can be tried again
+- added behaviour settings
+- notes move to the top when their reminder goes off, can be turned off
+- settings tabs fit small tablets
+- long pressing an image offers to download, copy or remove it
+- downloads work in the android app
+
 ## 0.5.2 · 2026-12-23
 
 - app and mcp share the label, stack and search rules
