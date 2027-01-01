@@ -142,15 +142,21 @@
         min-height: var(--ghost);
     }
 
-    /* Phones hang it from the top of what the keyboard leaves visible */
+    /* Phones hang it from the top of what the keyboard leaves visible | even the longest note leaves a strip above the bottom row to tap it away */
     .note-cell.hanging {
         --float-top: calc(env(safe-area-inset-top) + 1rem);
-        --float-max: min(calc(100dvh - 10rem), calc(var(--float-room) - var(--float-top) - 1rem));
+        --float-bottom: calc(var(--layout-bottom-clear) + 3rem);
+        --float-max: calc(min(100dvh - var(--float-bottom), var(--float-room) - 1rem) - var(--float-top));
     }
 
     /* Room above for the label tabs */
     :global(:root:not([data-labels='bottom'])) .note-cell.hanging {
         --float-top: calc(env(safe-area-inset-top) + 1rem + var(--layout-note-tab));
+    }
+
+    /* Or below for them */
+    :global(:root[data-labels='bottom']) .note-cell.hanging {
+        --float-bottom: calc(var(--layout-bottom-clear) + 3rem + var(--layout-note-tab));
     }
 
     /* Centred by margins in a box around its spot | under a transform Chrome selects the wrong text once the mouse leaves the note */
