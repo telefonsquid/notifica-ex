@@ -81,6 +81,10 @@ describe('rendering', () => {
         expect(renderMarkdown('[x](javascript:alert(1))')).not.toContain('href')
         expect(renderMarkdown('[x](https://example.com)')).toContain('href="https://example.com"')
     })
+
+    test('code blocks get a box for their copy button and stay escaped', () => {
+        expect(renderMarkdown('```\n<b>\n```')).toContain('<div class="code-block"><pre><code>&lt;b&gt;\n</code></pre>')
+    })
 })
 
 describe('plain text', () => {

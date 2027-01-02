@@ -1,4 +1,4 @@
-import { Marked, type Token, type Tokens } from 'marked';
+import { Marked, Renderer, type Token, type Tokens } from 'marked';
 
 // Notes may be shared later, so nothing in one can run code in someone else's browser
 const SAFE_URL = /^(https?:|mailto:)/i
@@ -19,6 +19,11 @@ const marked = new Marked({
         // Raw html shows up as the text it is
         html({ text }: Tokens.HTML | Tokens.Tag) {
             return escape(text)
+        },
+
+        // The box stays put while long lines scroll inside it, for the copy button
+        code(token: Tokens.Code) {
+            return `<div class="code-block">${Renderer.prototype.code.call(this, token)}</div>`
         },
 
         link({ href, title, tokens }: Tokens.Link) {

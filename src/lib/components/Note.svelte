@@ -542,6 +542,17 @@
         position: relative;
     }
 
+    /* COPY CODE | the cover takes the hover of a closed card's code blocks, their buttons show along with archive and pin */
+    :global(.note-grid:not([data-selecting])) .note:not(.open) .card:is(:hover, :focus-within) .content :global(.copy-code) {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    /* A card that starts with a code block has archive and pin in that corner already */
+    .card:has(> .hover-actions):not(:has(> header, > :global(.gallery))) .content :global(.markdown > .code-block:first-child > .copy-code) {
+        right: 4rem;
+    }
+
     /* While selecting, a click anywhere on a card picks it */
     :global([data-selecting]) .content :global(:is(input.task, a)),
     :global([data-selecting]) .card :global(.faces) {

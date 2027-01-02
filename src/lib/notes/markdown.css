@@ -1,5 +1,5 @@
 /* PROSE | rendered notes on cards and the rich editor share one look */
-.markdown :where(p, ul, ol, pre, blockquote, table, h1, h2, h3, h4) + * {
+.markdown :where(p, ul, ol, .code-block, blockquote, table, h1, h2, h3, h4) + * {
     margin-top: 0.6em;
 }
 
@@ -67,6 +67,49 @@
 .markdown pre code {
     padding: 0;
     background: none;
+}
+
+/* COPY BUTTON | over the corner of a hovered code block, on a copy of its background that hides the text under it */
+.markdown .code-block {
+    position: relative;
+}
+
+.markdown .copy-code {
+    position: absolute;
+    top: calc(0.75em + 0.5lh - 0.875rem);      /* Centred on the first line */
+    right: 0.5rem;
+    padding: 0.375rem;
+    border-radius: calc(var(--layout-radius-control) - 0.25rem);
+    color: var(--theme-ink-faint);
+    background: linear-gradient(var(--theme-line), var(--theme-line)), var(--note-bg, var(--theme-card));
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+.markdown .copy-code::before {
+    content: '';
+    display: block;
+    width: 1rem;
+    height: 1rem;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.markdown .code-block:hover > .copy-code,
+.markdown .copy-code:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.markdown .copy-code:hover {
+    color: var(--theme-ink);
+}
+
+/* Fingers have no hover */
+@media (hover: none) {
+    .markdown .copy-code { display: none; }
 }
 
 .markdown blockquote {

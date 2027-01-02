@@ -1,5 +1,6 @@
 <script lang="ts">
     import { page } from '$app/state';
+    import { addCopyButton } from '#lib/notes/code_copy.ts';
     import { isSafeUrl, sunkOrder } from '#lib/notes/markdown.ts';
     import { markVisited } from '#lib/visited_links.ts';
     import { sortable } from '#lib/drag_list.ts';
@@ -7,6 +8,7 @@
     import { tip } from '#lib/tooltip.svelte.ts';
     import { Bold, Check, FileCode, Heading, Italic, Link, List, ListOrdered, ListTodo, Unlink, X } from '@lucide/svelte';
     import { Editor, Extension, type NodeViewRenderer } from '@tiptap/core';
+    import { CodeBlock } from '@tiptap/extension-code-block';
     import { BulletList, ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list';
     import { Placeholder } from '@tiptap/extensions';
     import { Markdown } from '@tiptap/markdown';
@@ -113,6 +115,22 @@
                 view.dom.append(dragHandle())
                 view.dom.querySelector('input')?.addEventListener('change', () => sinkItem(props.editor, props.getPos()))     // Runs after Tiptap's own, which ticks the item
                 return { ...view, ignoreMutation: (mutation) => draggingStyle(mutation, view.dom) }
+            }
+        }
+    })
+
+    // CODE BLOCKS | the same box and copy button as on a rendered note
+    const CopyableCodeBlock = CodeBlock.extend({
+        addNodeView(){
+            return ({ HTMLAttributes }) => {
+                const block = document.createElement('div')
+                block.className = 'code-block'
+                const pre = withAttributes(document.createElement('pre'), HTMLAttributes)
+                const code = document.createElement('code')
+                pre.append(code)
+                block.append(pre)
+                const removeButton = addCopyButton(block)
+                return { dom: block, contentDOM: code, destroy: removeButton }
             }
         }
     })
@@ -230,12 +248,14 @@
                     bulletList: false,
                     orderedList: false,
                     listItem: false,
+                    codeBlock: false,
                 }),
                 SortableBulletList,
                 SortableOrderedList,
                 HandledListItem,
                 SortableTaskList,
                 HandledTaskItem.configure({ nested: true }),
+                CopyableCodeBlock,
                 JoinListItems,
                 Placeholder.configure({ placeholder: PLACEHOLDER }),
                 Markdown,
