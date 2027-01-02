@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0 · 2027-01-02
+
+- fixed empty space at the top of pinned notes without a title
+- fixed phone keyboards correcting the wrong text in checklists
+- opening a note shows its text in its final form right away
+- scrolling long lists and switching views are smoother on phones
+- cards build label menus and hover buttons only when needed
+- the longest note is now set in administration
+- added a copy button to code blocks that shows on hover
+- big open notes on compact phones stay clear of the bottom controls and leave room to tap them away
+
 ## 0.6.0 · 2026-12-29
 
 - removing many notes takes one request
