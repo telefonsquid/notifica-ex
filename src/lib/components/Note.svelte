@@ -11,6 +11,7 @@
     import { canEdit, canLock } from '#lib/notes/access.ts';
     import { imagesIn } from '#lib/notes/images.ts';
     import { IMAGE_TYPES } from '#lib/schema_limits.ts';
+    import { hovers } from '#lib/hovers.ts';
     import { longPress } from '#lib/long_press.ts';
     import { sinkTask, toggleTask } from '#lib/notes/markdown.ts';
     import { appear, duration, glideRows, rowTops, unfold } from '#lib/motion.ts';
@@ -250,7 +251,7 @@
 <div class={['note relative isolate', open && 'open', (closing || !open) && 'folded']} data-flip-body data-note-open={open ? '' : undefined} {@attach open ? closeOnOutside(() => onclose?.()) : null}>
 
     <!-- SELECT | on the corner, faint on hover, filled once selected -->
-    {#if !open}
+    {#if !open && (hovers.current || selected)}
         <SelectMark {selected} onclick={onselect} />
     {/if}
 
@@ -272,7 +273,7 @@
             <button class="cover absolute inset-0 rounded-card" aria-label={`Open ${draft.title || 'note'}`} aria-pressed={selected || undefined} onclick={onopen}></button>
 
             <!-- Above the cover, aligned with the header pin -->
-            {#if owned}
+            {#if owned && hovers.current}
                 <div class="hover-actions absolute top-[calc(var(--spacing-card)-0.25rem)] right-[calc(var(--spacing-card)-0.5rem)] z-10 flex items-center gap-0.5">
                     <button class="icon-button" aria-label={draft.archived ? 'Unarchive' : 'Archive'} onclick={archiveClosed} {@attach tip(draft.archived ? 'Back to the notes' : 'Archive')}>
                         {#if draft.archived}<ArchiveRestore class="size-4" />{:else}<Archive class="size-4" />{/if}

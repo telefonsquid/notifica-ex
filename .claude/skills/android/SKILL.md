@@ -76,4 +76,7 @@ otifica-ex` (`release.jks`, `password.txt`), CI has it as the secrets `ANDROID_K
 - `glide()` skips cells that stay off screen, else every reorder animates the whole grid.
 - Overlays over the grid skip bits-ui's scroll lock (`preventScroll={false}`, `overscroll-contain` on the overlay): restyling the body lays out every card on the first frame.
 - A touch outside an open note closes it only on lift, a drag that turns into a scroll cancels it (`pointercancel`).
+- No listener for `touchmove` that isn't passive outside of the arrange mode, every scroll waits for the page with one around.
+- A closed card builds only what it shows: label menus and the label picker come with the mouse, keyboard focus or opening (`NoteTabs`), hover buttons and select marks only where something hovers (`#lib/hovers.ts`).
+- To trace the webview: CDP `Tracing.start` over the forwarded devtools socket, real swipes through `adb shell input swipe`. CDP's own scroll gesture has no pointer type and starts a card drag. The screen has to stay on (`adb shell svc power stayon true`), else no frame ever comes.
 - Tiptap loads once the page is idle (`noteEditor.preload()`), so the first note open doesn't wait for it. The phone menu loses 2 to 5 frames to mounting.

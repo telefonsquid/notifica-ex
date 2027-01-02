@@ -1,6 +1,7 @@
 <script lang="ts">
     import SelectMark from '#lib/components/SelectMark.svelte';
     import { autoColorOrder, shownColor } from '#lib/auto_colors.ts';
+    import { hovers } from '#lib/hovers.ts';
     import { longPress } from '#lib/long_press.ts';
     import type { Label, Note } from '#lib/schemas/notes.ts';
     import type { Stack } from '#lib/schemas/stacks.ts';
@@ -62,7 +63,7 @@
         <div class="front" inert data-stays data-stack-front>{@render children()}</div>
 
         <!-- SELECT | on the corner like a note's, it picks every note of the stack -->
-        <SelectMark {selected} noun="stack" onclick={onselect} />
+        {#if hovers.current || selected}<SelectMark {selected} noun="stack" onclick={onselect} />{/if}
     </div>
 
     <button class="cover absolute inset-0 z-10" aria-label={`Open stack ${name}`} aria-pressed={selected || undefined} onclick={onopen}></button>

@@ -302,13 +302,7 @@
         fanned: () => fan.current
     })
 
-    onMount(() => {
-        addEventListener('touchmove', drag.holdPage, { passive: false })
-        return () => {
-            removeEventListener('touchmove', drag.holdPage)
-            drag.leave()
-        }
-    })
+    onMount(() => () => drag.leave())
 
     // ARRANGING | fingers can't drag like a mouse, so phones move cards in a mode of their own where cards wiggle and take no clicks
     const touch = new MediaQuery('(hover: none)')
@@ -317,6 +311,13 @@
 
     $effect(() => {
         if (!arrangeable) untrack(() => arranging = false)
+    })
+
+    // Only meanwhile, every scroll waits for the page with such a listener around
+    $effect(() => {
+        if (!arranging) return
+        addEventListener('touchmove', drag.holdPage, { passive: false })
+        return () => removeEventListener('touchmove', drag.holdPage)
     })
 
     // The sort popover switches to your order first, a fanned stack keeps its own in any sort

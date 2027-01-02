@@ -23,6 +23,7 @@ export class NoteGrid {
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     #late: Staggered = new Map()        // Read once by the glide, nothing renders from it
     #gather: string | null = null
+    #frame: DOMRect | undefined
     #away = false
 
     // Rects before the next change, the first one wins until its glide ran | the create button joins it even then
@@ -118,7 +119,7 @@ export class NoteGrid {
             return { duration: SHORTEST }
         }
 
-        const frame = this.element?.getBoundingClientRect()
+        const frame = this.#leavingFrame()
         if(frame) floatCell(node, { left: `${from.left - frame.left}px`, top: `${from.top - frame.top}px`, width: `${from.width}px` })
 
         const into = this.#gather && node.dataset.stack === this.#gather && node.dataset.full === undefined && this.element ? heirOf(this.element, this.#gather) ?? cellById(this.element, this.#gather) : null
@@ -129,6 +130,15 @@ export class NoteGrid {
             easing: easing('out'),
             css: (t) => `opacity: ${t}; scale: ${0.97 + 0.03 * t};`
         }
+    }
+
+    // Read once for all cards leaving together, each that floats off would make the next read lay out the page again
+    #leavingFrame(){
+        if(!this.#frame){
+            this.#frame = this.element?.getBoundingClientRect()
+            queueMicrotask(() => this.#frame = undefined)
+        }
+        return this.#frame
     }
 
     // Follows the stack card while it glides home, under it, fading on the last stretch

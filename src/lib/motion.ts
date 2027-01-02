@@ -19,17 +19,20 @@ type EasingToken = 'out' | 'in' | 'in-out' | 'emphasized' | 'spring'
 const FALLBACK_DURATIONS: Record<DurationToken, number> = { instant: 90, fast: 160, base: 280, slow: 460, page: 560 }
 const FALLBACK_EASING = 'cubic-bezier(0.16, 1, 0.3, 1)'
 
-// Kept once read, every read makes the browser recalculate styles and tokens never change
+// Read all at once and kept, a read in the middle of an update makes the browser recalculate styles and tokens never change
+const TOKENS = [...Object.keys(FALLBACK_DURATIONS).map((name) => `--duration-${name}`), ...['out', 'in', 'in-out', 'emphasized', 'spring'].map((name) => `--ease-${name}`)]
 const tokens = new Map<string, string>()
 
 function readToken(name: string): string {
     if(!browser) return ''
-    const known = tokens.get(name)
-    if(known) return known
+    if(!tokens.get(name)) readTokens()
+    return tokens.get(name) ?? ''
+}
 
-    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-    tokens.set(name, value)
-    return value
+// The root layout calls it once the page is up, so the first animation doesn't have to
+export function readTokens(){
+    const style = getComputedStyle(document.documentElement)
+    for(const name of TOKENS) tokens.set(name, style.getPropertyValue(name).trim())
 }
 
 // DURATION IN MS | zero when the user asked for reduced motion

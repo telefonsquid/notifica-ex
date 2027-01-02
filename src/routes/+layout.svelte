@@ -3,6 +3,7 @@
     import { page } from '$app/state'
     import { followPendingLink, syncStatusBar } from '#lib/android.ts';
     import { closeOverlay } from '#lib/back.ts'
+    import { readTokens } from '#lib/motion.ts'
     import { prefetchRoute } from '#lib/prefetch.ts'
     import { trackVisitedLinks } from '#lib/visited_links.ts'
     import type { User } from '#lib/schemas/users.ts';
@@ -24,6 +25,7 @@
     onMount(syncStatusBar)
     onMount(followPendingLink);
     onMount(trackVisitedLinks)
+    onMount(readTokens)
 
     // BACK | an open overlay closes instead of the page behind it changing
     onMount(() => { window.closeOverlay = closeOverlay; })
@@ -42,9 +44,11 @@
 
         if (!document.startViewTransition) return;
 
-        // A page that stays mounted animates its own content, the transition only moves the shell
+        // A page that stays mounted animates its own content, the transition only moves the rail, which phones don't have
         const root = document.documentElement
-        if (navigation.from?.route.id && navigation.from.route.id === navigation.to?.route.id) root.dataset.transition = 'same-page'
+        const samePage = !!navigation.from?.route.id && navigation.from.route.id === navigation.to?.route.id
+        if (samePage && matchMedia('(width < 40rem)').matches) return
+        if (samePage) root.dataset.transition = 'same-page'
 
         return new Promise((resolve) => {
             const transition = document.startViewTransition(async () => {

@@ -38,6 +38,25 @@
     let adding = $state(false)
     let held = $derived(editing !== null || menu !== null || adding)
 
+    // The menus and the picker only get built for a card the mouse or the keyboard reached, on every card they were a third of its cost
+    let woken = $state(false)
+    let awake = $derived(open || woken)
+
+    $effect(() => { if(open) woken = true })        // Stays so, the names fade out after closing
+
+    function wakeOnUse(tabs: HTMLElement){
+        const note = tabs.parentElement
+        if(!note) return
+
+        const wake = (event: Event) => { if(!(event instanceof PointerEvent) || event.pointerType !== 'touch') woken = true }
+        note.addEventListener('pointerenter', wake)
+        note.addEventListener('focusin', wake)
+        return () => {
+            note.removeEventListener('pointerenter', wake)
+            note.removeEventListener('focusin', wake)
+        }
+    }
+
     function drop(id: string){
         picked = picked.filter((item) => item !== id)
     }
@@ -49,15 +68,15 @@
 </script>
 
 {#if tabs.length || owned}
-    <ul class={['tabs absolute flex gap-1', held && 'held']} aria-label="Labels">
+    <ul class={['tabs absolute flex gap-1', held && 'held']} aria-label="Labels" {@attach wakeOnUse}>
         {#each tabs as label (label.id)}
-            <!-- A closed card's right click opens the note's menu, an open one gives each tab its own -->
-            <ContextMenu.Root>
-                <ContextMenu.Trigger disabled={!open}>
-                    {#snippet child({ props })}
-                        <li {...props} bind:this={anchors[label.id]} class="tab note-mark type-label flex min-w-6 items-center gap-0.5 px-2.5" data-note={label.color || undefined}>
+            <li bind:this={anchors[label.id]} class="tab note-mark type-label min-w-6" data-note={label.color || undefined}>
+                {#if awake}
+                    <!-- A closed card's right click opens the note's menu, an open one gives each tab its own -->
+                    <ContextMenu.Root>
+                        <ContextMenu.Trigger disabled={!open} class="tab-row">
                             <!-- The name offers editing the label or narrowing the view to it, open or closed -->
-                            <DropdownMenu.Root onOpenChange={(value) => { if(value) menu = label.id; else if(menu === label.id) menu = null }}>
+                            <DropdownMenu.Root bind:open={() => menu === label.id, (value) => { if(value) menu = label.id; else if(menu === label.id) menu = null }}>
                                 <DropdownMenu.Trigger class="name truncate text-left uppercase hover:underline" aria-label={`Label ${label.name}`}>
                                     {label.name}
                                 </DropdownMenu.Trigger>
@@ -85,28 +104,30 @@
                                     <X class="size-3" />
                                 </button>
                             {/if}
-                        </li>
-                    {/snippet}
-                </ContextMenu.Trigger>
-                <ContextMenu.Portal>
-                    <ContextMenu.Content class="menu" collisionPadding={12}>
-                        <ContextMenu.Item class="menu-item" onSelect={() => edit(label.id)}>
-                            <Pencil class="size-4" />Edit label
-                        </ContextMenu.Item>
-                        <ContextMenu.Item class="menu-item" onSelect={() => drop(label.id)}>
-                            <X class="size-4" />Remove from note
-                        </ContextMenu.Item>
-                        <ContextMenu.Separator class="menu-separator" />
-                        <ContextMenu.Item class="menu-item" onSelect={async () => { if(await deleteLabelEverywhere(label)) drop(label.id) }}>
-                            <Trash2 class="size-4" />Delete label
-                        </ContextMenu.Item>
-                    </ContextMenu.Content>
-                </ContextMenu.Portal>
-            </ContextMenu.Root>
+                        </ContextMenu.Trigger>
+                        <ContextMenu.Portal>
+                            <ContextMenu.Content class="menu" collisionPadding={12}>
+                                <ContextMenu.Item class="menu-item" onSelect={() => edit(label.id)}>
+                                    <Pencil class="size-4" />Edit label
+                                </ContextMenu.Item>
+                                <ContextMenu.Item class="menu-item" onSelect={() => drop(label.id)}>
+                                    <X class="size-4" />Remove from note
+                                </ContextMenu.Item>
+                                <ContextMenu.Separator class="menu-separator" />
+                                <ContextMenu.Item class="menu-item" onSelect={async () => { if(await deleteLabelEverywhere(label)) drop(label.id) }}>
+                                    <Trash2 class="size-4" />Delete label
+                                </ContextMenu.Item>
+                            </ContextMenu.Content>
+                        </ContextMenu.Portal>
+                    </ContextMenu.Root>
+                {:else}
+                    <div class="tab-row"><button class="name truncate text-left uppercase" tabindex="-1" aria-label={`Label ${label.name}`} onclick={() => { woken = true; menu = label.id }}>{label.name}</button></div>
+                {/if}
+            </li>
         {/each}
         {#if owned}
             <li class="adder-tab ml-auto shrink-0">
-                <LabelAdder class="h-full" {labels} {picked} onadd={(id) => picked = [...picked, id]} onremove={drop} ontoggle={(value) => adding = value} />
+                {#if awake}<LabelAdder class="h-full" {labels} {picked} onadd={(id) => picked = [...picked, id]} onremove={drop} ontoggle={(value) => adding = value} />{/if}
             </li>
         {/if}
     </ul>
@@ -134,6 +155,14 @@
         border-radius: 0.375rem 0.375rem 0 0;
         pointer-events: auto;
         transition: height var(--duration-base) var(--ease-spring);
+    }
+
+    .tab :global(.tab-row) {
+        display: flex;
+        align-items: center;
+        gap: 0.125rem;
+        height: 100%;
+        padding-inline: 0.625rem;
     }
 
     /* Folded away on a closed card until it gets hovered */
@@ -187,6 +216,11 @@
     .held .tab :global(.name) {
         opacity: 1;
         transition-delay: calc(var(--duration-fast) * 0.5);
+
+        /* Its menu just got built around it */
+        @starting-style {
+            opacity: 0;
+        }
     }
 
     .remove {

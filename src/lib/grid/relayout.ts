@@ -17,6 +17,7 @@ import { cssEasing, duration, stagger, type DurationToken } from '#lib/motion.ts
     the class wide on the open cell that takes two columns
     data-stays on an inert part that never leaves, like a folded stack's front note, it keeps its space
     data-flip-from on a cell that takes the place of another, a new stack of the note it grew from, it glides from that one's rect
+    data-flip-edge on a part of the card that runs from edge to edge, it follows the card's width while the rest has its final one
     data-flip-part on a part pinned to its body's top left corner, it travels from the part of that name the cell had before
 */
 
@@ -42,6 +43,7 @@ export function floatCell(cell: HTMLElement, style: Partial<CSSStyleDeclaration>
 // Rects of every cell marked with data-flip, keyed by its value | taken before an update, mid glide too
 // Named parts inside go under the cell's id and their name
 export function measure(root: ParentNode): Map<string, DOMRect> {
+    screenHeight = innerHeight
     const cells = root.querySelectorAll<HTMLElement>('[data-flip]')
     const parts = root.querySelectorAll<HTMLElement>('[data-flip] [data-flip-part]')
     return withoutLeaving(root, () => new Map([
@@ -78,9 +80,18 @@ export function glide(root: ParentNode, before: Map<string, DOMRect>, layout?: (
     const cells = [...root.querySelectorAll<HTMLElement>('[data-flip]:not([data-dragging])')]
     cells.forEach(settle)
     if(!time) return layout?.()
-    const { after, heights } = withoutLeaving(root, () => {
+    const { after, heights, contents } = withoutLeaving(root, () => {
         layout?.()
-        return { after: measure(root), heights: new Map(cells.map((cell) => [cell, cell.getBoundingClientRect().height])) }
+        const after = measure(root)
+        const widened = cells.filter((cell) => {
+            const from = before.get(cell.dataset.flip!) ?? before.get(cell.dataset.flipFrom ?? '')
+            return from && Math.abs(from.width - (after.get(cell.dataset.flip!)?.width ?? 0)) > 1
+        })
+        return {
+            after,
+            heights: new Map(cells.map((cell) => [cell, cell.getBoundingClientRect().height])),
+            contents: new Map(widened.map((cell) => [cell, contentWidths(cell)]))
+        }
     })
 
     for(const cell of cells){
@@ -105,13 +116,14 @@ export function glide(root: ParentNode, before: Map<string, DOMRect>, layout?: (
         const timed = order === undefined ? timing : { ...timing, delay: stagger(order), fill: 'backwards' as const }
         if(order !== undefined) cell.style.zIndex = `${late.size - order + 1}`
 
-        // The cell keeps its final size for the grid while its content grows or shrinks inside, so text reflows instead of stretching
+        // The cell keeps its final size for the grid while its card grows or shrinks inside, the text in it has its final lines from the start
         // Only the body travels then, the full size cell far from its spot would stretch the page and add scrollbars
         if(resized){
             const body = bodyOf(cell)
             cell.style.height = `${heights.get(cell)}px`
             cell.style.zIndex ||= '1'
             body.dataset.resizing = ''
+            hold(cell, contents.get(cell))
             animations.push(body.animate({ translate, width: [`${from.width}px`, `${to.width}px`], height: [`${from.height}px`, `${to.height}px`] }, timed))
         }
         else animations.push(cell.animate({ translate }, timed))
@@ -133,8 +145,33 @@ export function glide(root: ParentNode, before: Map<string, DOMRect>, layout?: (
 
 const running = new WeakMap<HTMLElement, Animation[]>()
 
+// HELD CONTENT | what a card holds keeps the width it ends with, wrapping text anew every frame was the slowest part on phones
+type Widths = Map<HTMLElement, string>
+const held = new WeakMap<HTMLElement, Widths>()
+
+function contentWidths(cell: HTMLElement): Widths {
+    const card = bodyOf(cell).querySelector(':scope > [data-flip-card]')
+    const parts = [...card?.children ?? []].filter((part) => part instanceof HTMLElement)
+    return new Map(parts.flatMap((part) => {
+        const { position, width } = getComputedStyle(part)      // Rects would shrink along with a pressed card
+        return part.dataset.flipEdge === undefined && position !== 'absolute' && width.endsWith('px') ? [[part, width] as const] : []
+    }))
+}
+
+function hold(cell: HTMLElement, widths: Widths | undefined){
+    if(!widths) return
+    widths.forEach((width, part) => part.style.width = width)
+    held.set(cell, widths)
+
+    // Parts on their way out have faded by now, folding them away would move the text
+    bodyOf(cell).querySelectorAll<HTMLElement>('[inert]:not([data-stays])').forEach((part) => part.style.display = 'none')
+}
+
+// Kept from the last measure, reading it lays the page out and cards that leave together would each pay for one
+let screenHeight = 0
+
 export function offscreen(rect: DOMRect){
-    return rect.bottom < 0 || rect.top > innerHeight
+    return rect.bottom < 0 || rect.top > screenHeight
 }
 
 function settle(cell: HTMLElement){
@@ -142,6 +179,8 @@ function settle(cell: HTMLElement){
     if(!animations) return
     animations.forEach((animation) => animation.cancel())
     running.delete(cell)
+    held.get(cell)?.forEach((_, part) => part.style.width = '')
+    held.delete(cell)
     cell.style.height = ''
     cell.style.zIndex = ''
     delete bodyOf(cell).dataset.resizing

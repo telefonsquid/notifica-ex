@@ -507,7 +507,7 @@ A connection cut during sleep still looks open, so waking never trusts the old o
 
 ## Card window
 
-`#lib/grid/card_window.svelte.ts`. Above `CARD_WINDOW_FROM` (60) visible notes each card is Near (real card) or Far (empty box of its last height). An open card and the first `CARDS_ALWAYS_SHOWN` are always real cards.
+`#lib/grid/card_window.svelte.ts`. Above `CARD_WINDOW_FROM` (60) visible notes each card is Near (real card) or Far (empty box of its last height). A card crossing the reach waits in `#arriving` or `#leaving` until a frame has time for it, arriving ones first. Crossing back takes it out of the queue, so a card is never in both. An open card and the first `CARDS_ALWAYS_SHOWN` are always real cards.
 
 ---
 

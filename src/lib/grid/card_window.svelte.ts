@@ -1,6 +1,7 @@
 import { estimatedHeight } from '#lib/notes/notes.ts';
 import { idOf } from '#lib/grid/relayout.ts';
 import type { Note } from '#lib/schemas/notes.ts';
+import { flushSync } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { SvelteSet } from 'svelte/reactivity';
 
@@ -18,12 +19,25 @@ export const CARDS_ALWAYS_SHOWN = 24
 // Far enough that a card is ready and measured before it scrolls into sight
 const REACH = '1500px 0px'
 
+// Share of a frame that goes into mounting cards, at least one each | a whole screenful at once froze phones mid scroll
+const MOUNT_TIME = 4        // ms
+
+// After a jump the cards on screen come first
+function fromCentre({ boundingClientRect: cell, rootBounds: reach }: IntersectionObserverEntry){
+    return reach ? Math.abs(cell.top + cell.bottom - reach.top - reach.bottom) : 0
+}
+
 export class CardWindow {
     #near = new SvelteSet<string>()
 
     // Read when a card turns into a box, nothing has to react to a change
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     #heights = new Map<string, number>()
+
+    // Cards waiting to be mounted or to turn back into boxes, in order
+    #arriving = new Set<string>()       // eslint-disable-line svelte/prefer-svelte-reactivity
+    #leaving = new Set<string>()        // eslint-disable-line svelte/prefer-svelte-reactivity
+    #frame = 0
 
     shows(id: string) {
         return this.#near.has(id)
@@ -36,14 +50,22 @@ export class CardWindow {
 
     watch: Attachment<HTMLElement> = (grid) => {
         const scrolled = new IntersectionObserver((entries) => {
-            for(const { target, isIntersecting } of entries){
+            for(const { target, isIntersecting } of entries.toSorted((a, b) => fromCentre(a) - fromCentre(b))){
                 const cell = target as HTMLElement
                 const id = idOf(cell)
                 if(!id) continue
 
-                if(isIntersecting) this.#near.add(id)
-                else if(this.#near.delete(id) && cell.dataset.full === undefined) this.#heights.set(id, cell.offsetHeight)      // A fanned stack's head shares the folded card's id, not its height
+                if(isIntersecting){
+                    this.#leaving.delete(id)
+                    if(!this.#near.has(id)) this.#arriving.add(id)
+                    continue
+                }
+                this.#arriving.delete(id)
+                if(!this.#near.has(id)) continue
+                this.#leaving.add(id)
+                if(cell.dataset.full === undefined) this.#heights.set(id, cell.offsetHeight)      // A fanned stack's head shares the folded card's id, not its height
             }
+            if(!this.#frame) this.#frame = requestAnimationFrame(this.#step)
         }, { rootMargin: REACH })
 
         const changes = new MutationObserver((records) => {
@@ -58,7 +80,30 @@ export class CardWindow {
         return () => {
             scrolled.disconnect()
             changes.disconnect()
+            cancelAnimationFrame(this.#frame)
+            this.#frame = 0
+            this.#arriving.clear()
+            this.#leaving.clear()
             this.#near.clear()
         }
+    }
+
+    // What comes into reach goes first, boxes can wait
+    #step = () => {
+        const start = performance.now()
+        do {
+            const [arriving] = this.#arriving
+            const [leaving] = this.#leaving
+            if(arriving !== undefined){
+                this.#arriving.delete(arriving)
+                this.#near.add(arriving)
+            } else if(leaving !== undefined){
+                this.#leaving.delete(leaving)
+                this.#near.delete(leaving)
+            }
+            flushSync()
+        } while((this.#arriving.size || this.#leaving.size) && performance.now() - start < MOUNT_TIME)
+
+        this.#frame = this.#arriving.size || this.#leaving.size ? requestAnimationFrame(this.#step) : 0
     }
 }
