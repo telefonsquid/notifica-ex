@@ -49,7 +49,7 @@ const KEEP_COLORS: Record<string, NoteColor> = {
 }
 
 // READING ====================================================================================================
-export async function readTakeout(picked: File[], timezone: string): Promise<Takeout> {
+export async function readTakeout(picked: File[], timezone: string, most: number): Promise<Takeout> {
     const entries: ZipEntry[] = []
     for(const file of picked){
         if(file.name.toLowerCase().endsWith('.zip')) entries.push(...await readZip(file))
@@ -72,17 +72,17 @@ export async function readTakeout(picked: File[], timezone: string): Promise<Tak
             const files = keep.files.flatMap((file) => found.beside(entry.path, file) ?? [])
             const missing = keep.files.length - files.length
             if(missing) takeout.problems.push({ title: keep.note.title || name, reason: `${missing} file${missing > 1 ? 's' : ''} missing from the export` })
-            add(takeout, keep.note, files)
+            add(takeout, keep.note, files, most)
         }
 
         // TASKS
-        for(const note of taskNotes(raw, timezone)) add(takeout, note, [])
+        for(const note of taskNotes(raw, timezone)) add(takeout, note, [], most)
     }
     return takeout
 }
 
-function add(takeout: Takeout, note: ImportedNote, files: ImportFile[]) {
-    const problem = tooLong(note)
+function add(takeout: Takeout, note: ImportedNote, files: ImportFile[], most: number) {
+    const problem = tooLong(note, most)
     if(problem){
         takeout.problems.push({ title: note.title || 'Untitled note', reason: problem })
         return
@@ -312,8 +312,8 @@ function withTitle(title: string, body: string, rest: Omit<ImportedNote, 'title'
     return { ...rest, title: `${title.slice(0, LIMITS.NOTE_TITLE - 1)}…`, body: `${title}\n\n${body}` }
 }
 
-function tooLong(note: ImportedNote): string | null {
-    if(note.body.length > LIMITS.NOTE_BODY) return `Left out, the text is longer than ${LIMITS.NOTE_BODY} characters`
+function tooLong(note: ImportedNote, most: number): string | null {
+    if(note.body.length > most) return `Left out, the text is longer than ${most} characters`
     return null
 }
 

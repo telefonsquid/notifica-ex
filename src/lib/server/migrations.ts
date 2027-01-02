@@ -46,7 +46,8 @@ const MIGRATIONS: Migration[] = [
     { version: '0.4.6-passkeys', run: () => addCollections('passkeys') },
     { version: '0.5.0-stacks', run: () => addCollections('stacks') },
     { version: '0.5.0-selection-bar', run: () => addFields('users', 'selectionBar') },
-    { version: '0.6.0-reminders-stay', run: () => addFields('users', 'remindersStay') }
+    { version: '0.6.0-reminders-stay', run: () => addFields('users', 'remindersStay') },
+    { version: '0.7.0-note-length', run: () => syncMax('notes', 'body', 'sealed') }
 ]
 
 
@@ -105,6 +106,14 @@ async function syncSelect(collection: Collection, name: string) {
     if(!wanted?.values) return
     const fields = live.fields.map((field) => field.name === name ? { ...field, values: [...new Set([...(field.values ?? []), ...wanted.values])] } : field)
     unwrap(await updateCollection(collection, { fields }), `Could not update ${name} in ${collection}.`)
+}
+
+// Longest text a field takes
+async function syncMax(collection: Collection, ...names: string[]) {
+    const live = unwrap(await getCollection(collection), `Could not read ${collection}.`)
+    const wanted = (pbSchema as unknown as CollectionModel[]).find((model) => model.name === collection)?.fields ?? []
+    const fields = live.fields.map((field) => names.includes(field.name) ? { ...field, max: wanted.find((one) => one.name === field.name)?.max ?? field.max } : field)
+    unwrap(await updateCollection(collection, { fields }), `Could not update ${names.join(', ')} in ${collection}.`)
 }
 
 // List and view rules as the schema has them | realtime follows them

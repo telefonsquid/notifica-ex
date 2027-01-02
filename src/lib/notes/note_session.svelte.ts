@@ -1,4 +1,6 @@
 import { beforeNavigate, goto } from '$app/navigation';
+import { page } from '$app/state';
+import { longestText } from '#lib/limits.ts';
 import { afterSave, changedFields, fitted, forgetDraft, holdSave, keepDraft, rescued, sameContent, thisTab } from '#lib/notes/drafts.ts';
 import { dropNotes, kept } from '#lib/notes/note_list.ts';
 import { ensureKey, markRevealed, revealOne, sealBody } from '#lib/notes/note_lock.svelte.ts';
@@ -204,6 +206,10 @@ export class NoteSession {
         if(!this.#options.note()?.sealed || sent.body === undefined) return sent
         const { body, ...rest } = sent
         if(this.#unreadable) return rest
+
+        // The server can't count what it can't read
+        const most = this.#longest()
+        if(body.length > most) throw new Error(`Text must not be longer than ${most} characters.`)
         return { ...rest, sealed: await sealBody(body) }
     }
 
@@ -226,9 +232,13 @@ export class NoteSession {
         return run
     }
 
+    #longest(){
+        return longestText(page.data.limits, this.#saved?.body.length)
+    }
+
     // Nobody can correct a closed card, what the server refuses would stay refused
     #fitClosed(){
-        const fit = fitted($state.snapshot(this.draft))
+        const fit = fitted($state.snapshot(this.draft), this.#longest())
         if(fit.title === this.draft.title && fit.body === this.draft.body) return
         Object.assign(this.draft, fit)
         notify('This note was too long and got shortened.', { type: 'info' })

@@ -1,6 +1,7 @@
 import { LIMITS } from '#lib/schema_limits.ts';
 import { idSchema } from '#lib/schemas/base.ts';
 import { noteContentSchema } from '#lib/schemas/notes.ts';
+import { checkText } from '#lib/server/limits.ts';
 import { requireOwnNote } from '#lib/server/note_access.ts';
 import { guestView, removeLinked, requireNoteByLink, setLink } from '#lib/server/note_links.ts';
 import { updateOnePartial } from '#lib/server/queries.ts';
@@ -56,6 +57,7 @@ export const saveLinkedNote = command(z.object({ token: tokenSchema, title: note
     if(note.linkMode !== 'write') error(403, 'This link only shows the note.')
     if(note.sealed) error(409, 'This note is locked.')
     if(note.updated !== base) error(409, 'The note changed meanwhile, reload the page to see the new version.')
+    await checkText(owner, body, note)
 
     const saved = unwrap(await updateOnePartial('notes', note.id, { title, body }), 'Could not save the note.')
     return guestView(saved, owner)

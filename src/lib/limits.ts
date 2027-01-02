@@ -7,11 +7,22 @@ export const DEFAULT_LIMITS: FileLimits = {
     attachmentBytes: LIMITS.UPLOAD_BYTES,
     imageBytes: 15 * MB,
     storageBytes: GB,
+    noteChars: 20_000,
     aiAccess: true
 }
 
 export function effectiveLimits(defaults: FileLimits, overrides?: LimitOverrides | null): FileLimits {
     return { ...defaults, ...overrides }
+}
+
+// Text that was there before may stay, a lowered limit only keeps it from growing
+export function longestText(limits: Pick<FileLimits, 'noteChars'>, stored = 0) {
+    return Math.max(limits.noteChars, stored)
+}
+
+// Room a locked body needs, encrypted text runs up to four times longer
+export function sealedLength(chars: number) {
+    return chars * 4 + 1000
 }
 
 export function usedBytes(notes: { fileInfo?: FileInfo | null }[]) {

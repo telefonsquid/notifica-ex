@@ -9,24 +9,24 @@ const note = (id: string, title: string, body = '') => ({ id, ...content(title, 
 
 describe('a draft the server would refuse', () => {
     test('a title running over moves into the text', () => {
-        const fit = fitted(content('x'.repeat(LIMITS.NOTE_TITLE) + 'more', 'text'))
+        const fit = fitted(content('x'.repeat(LIMITS.NOTE_TITLE) + 'more', 'text'), 100)
         expect(fit.title.length).toBe(LIMITS.NOTE_TITLE)
         expect(fit.body).toBe('more\n\ntext')
     })
 
     test('an overlong text loses its end', () => {
-        const fit = fitted(content('t', 'x'.repeat(LIMITS.NOTE_BODY + 5)))
-        expect(fit.body.length).toBe(LIMITS.NOTE_BODY)
+        const fit = fitted(content('t', 'x'.repeat(105)), 100)
+        expect(fit.body.length).toBe(100)
     })
 
     test('labels gone meanwhile come off, without a list all of them stay', () => {
         const labelled = { ...content('t'), labels: ['a', 'gone'] }
-        expect(fitted(labelled, ['a']).labels).toEqual(['a'])
-        expect(fitted(labelled).labels).toEqual(['a', 'gone'])
+        expect(fitted(labelled, 100, ['a']).labels).toEqual(['a'])
+        expect(fitted(labelled, 100).labels).toEqual(['a', 'gone'])
     })
 
     test('one that fits stays the same', () => {
-        expect(sameContent(fitted(content('t', 'b'), []), content('t', 'b'))).toBe(true)
+        expect(sameContent(fitted(content('t', 'b'), 100, []), content('t', 'b'))).toBe(true)
     })
 })
 

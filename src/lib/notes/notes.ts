@@ -46,8 +46,8 @@ export function pickerColor(note: Pick<NoteContent, 'color' | 'colorDefault'>): 
 }
 
 // Text from another app | other apps know nothing of the size caps
-export function sharedContent(title: string, text: string): Partial<NoteContent> {
-    return { title: title.trim().slice(0, LIMITS.NOTE_TITLE), body: text.trim().slice(0, LIMITS.NOTE_BODY) }
+export function sharedContent(title: string, text: string, most: number): Partial<NoteContent> {
+    return { title: title.trim().slice(0, LIMITS.NOTE_TITLE), body: text.trim().slice(0, most) }
 }
 
 // Pinned only matters among active notes

@@ -169,7 +169,7 @@
 
     // SHARED FROM ANOTHER APP | waits in the Android app until this page is up
     function takeShared() {
-        const shared = takeShare()
+        const shared = takeShare(page.data.limits.noteChars)
         if (!shared) return
         if (shared.unread) notify('Some of the shared images could not be read.', { type: 'error' })
         opening.openShared(shared)

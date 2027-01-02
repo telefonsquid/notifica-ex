@@ -16,7 +16,7 @@ function fileFrom(address: string, index: number){
 }
 
 // Null without anything waiting | unread counts the images that got lost on the way
-export function takeShare(): SharedNote | null {
+export function takeShare(most: number): SharedNote | null {
     const app = window.NotificaAndroid
     const raw = app?.takeShare?.()
     if(!raw) return null
@@ -25,5 +25,5 @@ export function takeShare(): SharedNote | null {
     const addresses = Array.from({ length: images }, (_, index) => app?.sharedImage?.(index) ?? null)
     const files = imagesIn(addresses.flatMap((address, index) => address ? [fileFrom(address, index)] : []))
 
-    return { content: sharedContent(title, text), files, unread: images - files.length }
+    return { content: sharedContent(title, text, most), files, unread: images - files.length }
 }

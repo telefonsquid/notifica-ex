@@ -142,7 +142,7 @@ describe('readTakeout', () => {
             'Takeout/archive_browser.html': new TextEncoder().encode('<html>')
         })
 
-        const takeout = await readTakeout([new File([zip], 'takeout.zip')], 'UTC')
+        const takeout = await readTakeout([new File([zip], 'takeout.zip')], 'UTC', 20_000)
         expect(takeout.notes.map((note) => note.source)).toEqual(['keep:Photo.json', 'tasks:l'])
         expect(takeout.problems).toEqual([{ title: 'Photo', reason: '1 file missing from the export' }])
 

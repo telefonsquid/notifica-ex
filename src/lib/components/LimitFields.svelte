@@ -26,7 +26,8 @@
     const SIZES = [
         { key: 'attachmentBytes', label: 'Largest attachment', unit: 'MB', size: MB, min: 1, max: LIMITS.UPLOAD_BYTES / MB },
         { key: 'imageBytes', label: 'Largest image', unit: 'MB', size: MB, min: 1, max: LIMITS.UPLOAD_BYTES / MB },
-        { key: 'storageBytes', label: 'Storage', unit: 'GB', size: GB, min: 0, max: LIMITS.STORAGE_BYTES / GB }
+        { key: 'storageBytes', label: 'Storage', unit: 'GB', size: GB, min: 0, max: LIMITS.STORAGE_BYTES / GB },
+        { key: 'noteChars', label: 'Characters per note', unit: '', size: 1, min: LIMITS.NOTE_BODY_MIN, max: LIMITS.NOTE_BODY, step: 1000 }
     ] as const
 
     // SAVING
@@ -74,7 +75,7 @@
             <dt class="min-w-0 flex-1 text-ink-muted">{field.label}</dt>
             <dd class="flex items-center gap-2">
                 {@render back(field.key)}
-                <NumberField class="w-24" value={values[field.key] / field.size} min={field.min} max={field.max} label={`${field.label} in ${field.unit}`} onchange={(value) => change(field.key, Math.round(value * field.size))} />
+                <NumberField class="w-24" value={values[field.key] / field.size} min={field.min} max={field.max} step={'step' in field ? field.step : 1} label={field.unit ? `${field.label} in ${field.unit}` : field.label} onchange={(value) => change(field.key, Math.round(value * field.size))} />
                 <span class="w-6 text-sm text-ink-faint">{field.unit}</span>
             </dd>
         </div>

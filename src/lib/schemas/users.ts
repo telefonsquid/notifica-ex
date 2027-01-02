@@ -7,8 +7,11 @@ import z from 'zod';
 // FILE LIMITS =============================================
 const uploadBytesSchema = z.number().int().min(MB, 'A size limit must be at least 1 MB.').max(LIMITS.UPLOAD_BYTES, `A file must not be larger than ${LIMITS.UPLOAD_BYTES / MB} MB.`);
 const storageBytesSchema = z.number().int().min(0).max(LIMITS.STORAGE_BYTES);
+const noteCharsSchema = z.number().int()
+    .min(LIMITS.NOTE_BODY_MIN, `Notes must be allowed at least ${LIMITS.NOTE_BODY_MIN} characters.`)
+    .max(LIMITS.NOTE_BODY, `Notes can be allowed at most ${LIMITS.NOTE_BODY} characters.`);
 
-// What one account may do with files
+// What one account may do with files and text
 export type FileLimits = z.infer<typeof fileLimitsSchema>;
 export type LimitOverrides = Partial<FileLimits>;
 const fileLimitsSchema = z.object({
@@ -16,6 +19,7 @@ const fileLimitsSchema = z.object({
     attachmentBytes: uploadBytesSchema, // One attachment
     imageBytes: uploadBytesSchema,      // One image
     storageBytes: storageBytesSchema,   // Everything on the notes they own
+    noteChars: noteCharsSchema,         // The text of one note
     aiAccess: z.boolean()               // May reach their notes through API keys and the MCP server
 });
 
@@ -27,6 +31,7 @@ export const userLimitChangesSchema = z.object({
     attachmentBytes: uploadBytesSchema.nullable(),
     imageBytes: uploadBytesSchema.nullable(),
     storageBytes: storageBytesSchema.nullable(),
+    noteChars: noteCharsSchema.nullable(),
     aiAccess: fileLimitsSchema.shape.aiAccess.nullable()
 } satisfies Record<keyof FileLimits, z.ZodType>).partial();
 

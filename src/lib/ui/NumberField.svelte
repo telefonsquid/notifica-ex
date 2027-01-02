@@ -7,6 +7,7 @@
         value = $bindable(1),
         min = 1,
         max = 999,
+        step = 1,
         label,
         class: className = '',
         onchange
@@ -14,19 +15,20 @@
         value?: number
         min?: number
         max?: number
+        step?: number                           // what an arrow adds, any number between can be typed
         label: string
         class?: ClassValue
         onchange?: (value: number) => void      // an arrow or leaving the field, not every keystroke
     } = $props()
 
-    function step(by: number){
+    function move(by: number){
         value = Math.min(max, Math.max(min, (Number(value) || min) + by))
         onchange?.(value)
     }
 
     // A cleared or out of range field falls back once it loses focus
     function settle(){
-        step(0)
+        move(0)
     }
 </script>
 
@@ -37,13 +39,14 @@
         bind:value
         {min}
         {max}
+        {step}
         aria-label={label}
         class="w-0 min-w-0 flex-1 bg-transparent pr-1.5 pl-2.5 text-sm tabular-nums outline-none"
         onblur={settle}
     />
     <div class="flex flex-col self-stretch border-l border-line">
-        <button type="button" class="arrow" tabindex="-1" aria-label="More" disabled={value >= max} onclick={() => step(1)}><ChevronUp class="size-3" strokeWidth={2.5} /></button>
-        <button type="button" class="arrow" tabindex="-1" aria-label="Less" disabled={value <= min} onclick={() => step(-1)}><ChevronDown class="size-3" strokeWidth={2.5} /></button>
+        <button type="button" class="arrow" tabindex="-1" aria-label="More" disabled={value >= max} onclick={() => move(step)}><ChevronUp class="size-3" strokeWidth={2.5} /></button>
+        <button type="button" class="arrow" tabindex="-1" aria-label="Less" disabled={value <= min} onclick={() => move(-step)}><ChevronDown class="size-3" strokeWidth={2.5} /></button>
     </div>
 </div>
 

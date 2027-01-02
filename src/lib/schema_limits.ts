@@ -36,8 +36,9 @@ export const LIMITS = {
 
     // TEXT => NOTES
     NOTE_TITLE: 200,
-    NOTE_BODY: 20000,
-    NOTE_SEALED: 81000,                 // a locked body, encrypted text runs up to four times longer
+    NOTE_BODY_MIN: 1000,                // least an admin can set as the longest note
+    NOTE_BODY: 500_000,                 // most an admin can allow, what counts for an account is its noteChars limit
+    NOTE_SEALED: 2_001_000,             // a locked body of that length, see sealedLength() in limits.ts
     OCCURRENCE_COMMENT: 500,            // a note on one check in the reminder history
     OCCURRENCE_RULE: 200,               // the rule line as it read then, many rules run longer
 

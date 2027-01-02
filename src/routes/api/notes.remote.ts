@@ -6,6 +6,7 @@ import { fileFieldSchema, fileNameSchema, noteContentSchema, notePositionSchema,
 import { error } from '@sveltejs/kit';
 import { collaboratorChanges, dropLostReminders, notesOf, ownLabels, removeAllFor, requireEditableNote, requireOwnNote } from '#lib/server/note_access.ts';
 import { peopleFor } from '#lib/server/contacts.ts';
+import { checkSealed, checkText } from '#lib/server/limits.ts';
 import { duplicateFor } from '#lib/server/note_duplicate.ts';
 import { removeNoteFile } from '#lib/server/note_files.ts';
 import { insertOnePartial, updateOnePartial } from '#lib/server/queries.ts';
@@ -28,6 +29,7 @@ export const createNote = command(noteContentSchema, async (content) => {
 
     const me = signedIn()
 
+    await checkText(me, content.body)
     const labels = await ownLabels(me.id, content.labels)
     return unwrap(await insertOnePartial('notes', { ...content, labels, owner: me.id }), 'Could not save the note.')
 
@@ -50,6 +52,8 @@ export const updateNote = command(noteContentSchema.partial().extend({ id: idSch
 
     if(stored.sealed && changes.body !== undefined) error(409, 'This note is locked, reload the page to edit it.')
     if(changes.sealed !== undefined && (!stored.sealed || stored.owner !== me.id)) error(400, 'This note is not locked.')
+    await checkText(me, changes.body, stored)
+    await checkSealed(me, changes.sealed, stored)
 
     const update = stored.owner !== me.id ? collaboratorChanges(changes) : { ...changes, ...(changes.labels ? { labels: await ownLabels(me.id, changes.labels) } : {}) }
     return unwrap(await updateOnePartial('notes', id, update), 'Could not save the note.')
@@ -66,6 +70,7 @@ export const lockNote = command(z.object({ id: idSchema, sealed: sealedSchema })
     if(stored.shared.length || stored.linkMode) error(400, 'Shared notes cannot be locked, stop sharing it first.')
     if(stored.images.length || stored.attachments.length) error(400, 'Notes with files cannot be locked, remove the files first.')
     if(!me.noteLock || keyOf(sealed) !== me.noteLock.id) error(409, 'Locked notes changed meanwhile, reload the page and try again.')
+    await checkSealed(me, sealed, stored)
 
     return unwrap(await updateOnePartial('notes', id, { sealed, body: '' }), 'Could not lock the note.')
 
@@ -76,6 +81,7 @@ export const unlockNote = command(z.object({ id: idSchema, body: noteContentSche
     const me = signedIn()
     const stored = await requireOwnNote(id, me.id)
     if(!stored.sealed) error(409, 'This note is not locked.')
+    await checkText(me, body, stored)
 
     return unwrap(await updateOnePartial('notes', id, { sealed: '', body }), 'Could not unlock the note.')
 

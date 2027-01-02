@@ -73,14 +73,14 @@ export function asOwnNote(content: NoteContent, owned: boolean): NoteContent {
 
 
 // What the server accepts, for a draft nobody can correct anymore | a title running over moves into the text, only the end of an overlong text gets lost
-export function fitted(content: NoteContent, known?: string[]): NoteContent {
+export function fitted(content: NoteContent, most: number, known?: string[]): NoteContent {
     const over = content.title.slice(LIMITS.NOTE_TITLE)
     const body = over ? `${over}\n\n${content.body}` : content.body
 
     return {
         ...content,
         title: content.title.slice(0, LIMITS.NOTE_TITLE),
-        body: body.slice(0, LIMITS.NOTE_BODY),
+        body: body.slice(0, most),
         labels: known ? content.labels.filter((label) => known.includes(label)) : content.labels,
     }
 }

@@ -22,9 +22,9 @@ describe('estimatedHeight', () => {
 
 describe('sharedContent', () => {
     test('trims and keeps to the size caps', () => {
-        const shared = sharedContent(` ${'t'.repeat(LIMITS.NOTE_TITLE + 1)} `, ' body\n')
+        const shared = sharedContent(` ${'t'.repeat(LIMITS.NOTE_TITLE + 1)} `, ' body\n', 3)
         expect(shared.title).toHaveLength(LIMITS.NOTE_TITLE)
-        expect(shared.body).toBe('body')
+        expect(shared.body).toBe('bod')
     })
 })
 

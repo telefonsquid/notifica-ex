@@ -1,9 +1,10 @@
 import { userForKey } from '#lib/server/api_keys.ts';
+import { LIMITS } from '#lib/schema_limits.ts';
 import { answer, failure } from '#lib/server/mcp/protocol.ts';
 import { json } from '@sveltejs/kit';
 
-// A note body is up to LIMITS.NOTE_BODY characters, the rest of a message is small
-const MAX_BODY = 256 * 1024
+// The longest note with every character escaped, the rest of a message is small
+const MAX_BODY = LIMITS.NOTE_BODY * 2 + 64 * 1024
 
 // One JSON-RPC message per POST, as an API key's owner
 export async function POST({ request }) {

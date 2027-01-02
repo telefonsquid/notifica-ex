@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { DEFAULT_LIMITS, effectiveLimits, formatBytes, usedBytes } from './limits.ts';
-import { GB, MB } from '#lib/schema_limits.ts';
+import { DEFAULT_LIMITS, effectiveLimits, formatBytes, longestText, sealedLength, usedBytes } from './limits.ts';
+import { GB, LIMITS, MB } from '#lib/schema_limits.ts';
 
 describe('effectiveLimits', () => {
     test('overrides only what was set', () => {
@@ -8,6 +8,20 @@ describe('effectiveLimits', () => {
         expect(limits.storageBytes).toBe(5 * GB)
         expect(limits.attachments).toBe(false)
         expect(limits.imageBytes).toBe(DEFAULT_LIMITS.imageBytes)
+    })
+})
+
+describe('longestText', () => {
+    test('a lowered limit leaves longer notes their length', () => {
+        expect(longestText({ noteChars: 100 })).toBe(100)
+        expect(longestText({ noteChars: 100 }, 50)).toBe(100)
+        expect(longestText({ noteChars: 100 }, 300)).toBe(300)
+    })
+})
+
+describe('sealedLength', () => {
+    test('the longest note still fits once locked', () => {
+        expect(sealedLength(LIMITS.NOTE_BODY)).toBe(LIMITS.NOTE_SEALED)
     })
 })
 

@@ -8,6 +8,7 @@ import { fileFieldSchema, fileNameSchema, labelNameSchema, noteColorSchema, note
 import { reminderRuleSchema, type Occurrence, type Reminder } from '#lib/schemas/reminders.ts';
 import type { User } from '#lib/schemas/users.ts';
 import { addLabel, changeLabel, dropLabel, findLabel, labelIds, labelsOf } from '#lib/server/labels.ts';
+import { checkText } from '#lib/server/limits.ts';
 import { collaboratorChanges, notesOf, requireEditableNote, requireNote } from '#lib/server/note_access.ts';
 import { duplicateFor } from '#lib/server/note_duplicate.ts';
 import { checkFile, checkRoom } from '#lib/server/note_file_routes.ts';
@@ -113,6 +114,7 @@ const createNote = tool({
     }),
     run: async ({ labels: wanted, ...content }, user) => {
         if(!content.title && !content.body) error(400, 'A note needs a title or a body.')
+        await checkText(user, content.body)
         const known = await labelsOf(user.id)
         const labels = await labelIds(user.id, wanted, known)
         const note = unwrap(await insertOnePartial('notes', { ...freshDefaults(content, user.noteColor), labels, archived: false, owner: user.id }), 'Could not save the note.')
@@ -144,6 +146,7 @@ const updateNote = tool({
         // Said out loud instead of dropped, so the model doesn't think it worked
         if(note.sealed && changes.body !== undefined) error(403, 'This note is locked, only the user can change its text.')
         if(!owned && (touchesLabels || changes.pinned !== undefined || changes.archived !== undefined)) error(403, 'Only the owner can change pin, archive and labels of this note.')
+        await checkText(user, changes.body, note)
 
         const wanted: Partial<Note> = {
             ...changes,

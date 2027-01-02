@@ -1,3 +1,5 @@
+import { page } from '$app/state';
+import { longestText } from '#lib/limits.ts';
 import { asOwnNote, claimTab, fitted, forgetDraft, oneAtATime, orphanedDrafts, restoreOf } from '#lib/notes/drafts.ts';
 import { kept } from '#lib/notes/note_list.ts';
 import { notify } from '#lib/notifications.svelte.ts';
@@ -19,11 +21,13 @@ export async function restoreDrafts(notes: () => Note[], labels: () => Label[], 
                 continue
             }
 
-            const owned = notes().find((note) => note.id === draft.id)?.owner === me
+            const stored = notes().find((note) => note.id === draft.id)
+            const owned = stored?.owner === me
+            const most = longestText(page.data.limits, action === 'update' ? stored?.body.length : 0)
             const known = labels().map((label) => label.id)
             const sent = action === 'update'
-                ? kept(updateNote({ id: draft.id!, ...fitted(draft.content, owned ? known : undefined) }))
-                : kept(createNote(fitted(asOwnNote(draft.content, !draft.id || owned), known)))
+                ? kept(updateNote({ id: draft.id!, ...fitted(draft.content, most, owned ? known : undefined) }))
+                : kept(createNote(fitted(asOwnNote(draft.content, !draft.id || owned), most, known)))
 
             if(await safeAction(sent)){
                 forgetDraft(key)

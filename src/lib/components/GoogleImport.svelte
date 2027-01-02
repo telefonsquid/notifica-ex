@@ -35,7 +35,7 @@
         reading = true
         result = null
         try {
-            takeout = await readTakeout([...picked], localTimezone())
+            takeout = await readTakeout([...picked], localTimezone(), page.data.limits.noteChars)
             if(!takeout.notes.length) notify('No Keep notes or Tasks found in that export.', { type: 'error' })
         } catch (err) {
             notify(err instanceof Error ? err.message : 'Could not read the export.', { type: 'error' })
