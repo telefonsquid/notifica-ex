@@ -128,6 +128,9 @@
     let others = $derived((owned ? [...new Set([...extras.shared, ...extras.linked])] : [note!.owner, ...extras.shared.filter((person) => person !== me)]).map((person) => ({ id: person, name: names.get(person) ?? 'Someone' })))
     let ownerTip = $derived(`From ${others[0]?.name}`)
 
+    // A closed header with nothing but its pin | pinned itself stays out of it, the header keeps its shape while it leaves
+    let pinOnly = $derived(!open && !draft.title && !others.length && !locked)
+
     // Files and people change here before the stored note follows
     let current = $derived(note && { owner: note.owner, sealed: note.sealed, shared: extras.shared, linkMode: extras.linkMode, linked: extras.linked, images: extras.images, attachments: extras.attachments })
     let readonly = $derived(!!current && !canEdit(current, me))
@@ -298,7 +301,7 @@
 
         <!-- TITLE | colour, archive and delete join the pin up here once the note is wide enough -->
         {#if open || draft.title || draft.pinned || others.length || locked}
-            <header class={['flex items-start gap-2', !open && 'pointer-events-none']} in:appear out:unfold>
+            <header class={['flex items-start gap-2', !open && 'pointer-events-none', pinOnly && 'pin-only']} in:appear out:unfold>
                 <h3
                     class={['title type-title min-w-0 flex-1 text-lg leading-snug break-words outline-none', !draft.title && 'blank']}
                     role={open ? 'textbox' : undefined}
@@ -457,6 +460,19 @@
 
         :global(.note-grid:not([data-selecting])) .card:is(:hover, :focus-within) .pin-room.pinned {
             translate: -2.125rem 0;     /* The header pin already holds one place */
+        }
+    }
+
+    /* PIN ONLY | without a title the pin shares the first line of the text, which wraps around it | code and tables can't wrap, they keep the row */
+    .pin-only:has(+ .content > :global(.markdown > :is(p, ul, ol, blockquote, h1, h2, h3, h4):first-child)) {
+        height: 0;
+        margin-bottom: -0.75rem;    /* Takes back the card's gap */
+
+        & + .content > :global(.markdown > :first-child::before) {
+            content: '';
+            float: right;
+            width: 1.75rem;
+            height: 1lh;
         }
     }
 
