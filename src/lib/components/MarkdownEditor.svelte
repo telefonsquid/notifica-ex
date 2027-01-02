@@ -112,6 +112,7 @@
             if(!base) return null
             return (props) => {
                 const view = base(props)
+                view.dom.querySelector('label > span')?.remove()     // Hidden copy of the item's text, keyboards count it in and lose their place while it grows | the checkbox has it as aria-label
                 view.dom.append(dragHandle())
                 view.dom.querySelector('input')?.addEventListener('change', () => sinkItem(props.editor, props.getPos()))     // Runs after Tiptap's own, which ticks the item
                 return { ...view, ignoreMutation: (mutation) => draggingStyle(mutation, view.dom) }
